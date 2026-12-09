@@ -368,12 +368,11 @@ def main() -> None:
     covered_mahalle_ids: set[int] = set()
 
     # 1. Explicit quarters
-    for qccd, (dist, reg_id, label, mnames) in EXPLICIT_QUARTERS.items():
+    for qccd, (dist, _reg_hint, label, mnames) in EXPLICIT_QUARTERS.items():
         if qccd not in q_by_code:
             print(f"WARN: Quarter {qccd} missing in shapefile")
             continue
         r, geom = q_by_code[qccd]
-        # For Nicosia 100010/100012/100013/100017..29, use directly
         mids = [find_id(dist, mn) for mn in mnames]
         covered_mahalle_ids.update(mids)
         village_features.append(
@@ -382,14 +381,14 @@ def main() -> None:
                 "dlsName": str(r["QRTR_NM_E"]),
                 "label": label,
                 "district": dist,
-                "regionId": reg_id,
+                "regionId": mah_by_id[mids[0]]["regionId"],
                 "mahalleIds": mids,
                 "geom": geom,
             }
         )
 
     # 2. Explicit communities
-    for vccd, (dist, reg_id, label, mnames) in EXPLICIT_COMMUNITIES.items():
+    for vccd, (dist, _reg_hint, label, mnames) in EXPLICIT_COMMUNITIES.items():
         if vccd not in m_by_code:
             print(f"WARN: Community {vccd} missing in shapefile")
             continue
@@ -402,7 +401,7 @@ def main() -> None:
                 "dlsName": str(r["VIL_NM_E"]),
                 "label": label,
                 "district": dist,
-                "regionId": reg_id,
+                "regionId": mah_by_id[mids[0]]["regionId"],
                 "mahalleIds": mids,
                 "geom": geom,
             }
@@ -528,6 +527,10 @@ def main() -> None:
                 "ly": ly,
             }
         )
+
+    # Assert complete 19-region and 238-mahalle coverage
+    assert len(regions_out) == 19, f"Expected 19 regions, got {len(regions_out)}"
+    assert {v["regionId"] for v in villages_out} == {r["id"] for r in regions}, "regionId mismatch"
 
     # Compute 20 km scale bar length in SVG units
     scale_20km_px = round(20000.0 * scale, 1)

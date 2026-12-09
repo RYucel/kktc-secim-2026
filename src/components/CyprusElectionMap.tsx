@@ -671,7 +671,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
               );
             })}
 
-          {layer === 'villages' && zoomRatio >= 2.2 &&
+          {layer === 'villages' && zoomRatio >= 1.8 &&
             mapData.villages.map((v) => {
               const fontSz = 9 / zoomRatio;
               return (
@@ -721,11 +721,9 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
         <div className="map-scale-bar">
           <div
             className="map-scale-line"
-            style={{ width: `${Math.min(130, (mapData.scale20km / 1000) * 100 * zoomRatio * 0.6)}px` }}
+            style={{ width: `${Math.min(110, (mapData.scale20km / 1000) * 100 * zoomRatio * 0.6)}px` }}
           />
-          <span>
-            {zoomRatio >= 3 ? '5 km (yakın)' : '20 km'} · Kıbrıs Tapu ve Kadastro Dairesi (DLS 2024)
-          </span>
+          <span>{zoomRatio >= 3 ? '5 km' : '20 km'}</span>
         </div>
       </div>
 
@@ -765,6 +763,11 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
                 : '6 ilçeden birine tıklayarak d’Hondt bölme hesabını, milletvekillerini ve belediyelerini inceleyin.'}
           </span>
         )}
+      </div>
+
+      <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+        Harita Kaynağı: Kıbrıs Tapu ve Kadastro Dairesi (DLS, Ağustos 2024 İdari Sınırlar) ·
+        Seçim Verisi: KKTC YSK (2026)
       </div>
     </div>
   );
