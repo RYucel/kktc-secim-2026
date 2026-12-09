@@ -1018,6 +1018,11 @@
 }
 
 @media (max-width: 640px) {
+  .map-zoom-controls {
+    flex-direction: row;
+    top: 8px;
+    right: 8px;
+  }
   .map-modal-backdrop {
     padding: 8px;
   }
