@@ -872,6 +872,104 @@
   border-color: var(--border-strong);
 }
 
+/* Map Component */
+.map-container-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.map-stage {
+  position: relative;
+  width: 100%;
+  background: #eaf0f2;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  user-select: none;
+}
+
+.map-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+  cursor: grab;
+}
+
+.map-svg:active {
+  cursor: grabbing;
+}
+
+.map-zoom-controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 5;
+}
+
+.map-zoom-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink-primary);
+}
+
+.map-zoom-controls button:hover {
+  background: var(--vox-yellow-soft);
+}
+
+.map-scale-bar {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid var(--border-hairline);
+  border-radius: 3px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  pointer-events: none;
+}
+
+.map-scale-line {
+  height: 4px;
+  border-bottom: 2px solid var(--ink-primary);
+  border-left: 1.5px solid var(--ink-primary);
+  border-right: 1.5px solid var(--ink-primary);
+}
+
+.map-readout {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 9px 13px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+}
+
 /* Footer */
 .site-footer {
   border-top: 2px solid var(--rule-heavy);

@@ -239,3 +239,44 @@ export interface CandidateData {
 }
 
 export type TabKey = 'overview' | 'districts' | 'regions' | 'candidates' | 'compare';
+
+export interface MapDistrictShape {
+  name: DistrictName;
+  d: string;
+  lx: number;
+  ly: number;
+  bbox: [number, number, number, number];
+}
+
+export interface MapRegionShape {
+  id: string;
+  name: string;
+  district: DistrictName;
+  d: string;
+  lx: number;
+  ly: number;
+  bbox: [number, number, number, number];
+}
+
+export interface MapVillageShape {
+  id: string;
+  dlsName: string;
+  label: string;
+  district: DistrictName;
+  regionId: string;
+  mahalleIds: number[];
+  d: string;
+  lx: number;
+  ly: number;
+}
+
+export interface CyprusMapData {
+  source: string;
+  crs: string;
+  viewBox: [number, number, number, number];
+  scale20km: number;
+  islandPath: string;
+  districts: MapDistrictShape[];
+  regions: MapRegionShape[];
+  villages: MapVillageShape[];
+}

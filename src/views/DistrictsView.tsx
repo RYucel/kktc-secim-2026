@@ -1,12 +1,18 @@
 import React, { useMemo, useState } from 'react';
-import { CyprusDistrictMap, type DistrictMapMetric } from '../components/CyprusDistrictMap';
+import {
+  CyprusElectionMap,
+  type MapLayerMode,
+  type MapMetricMode,
+} from '../components/CyprusElectionMap';
 import { HistoricalTrendChart, type TrendSeriesItem } from '../components/HistoricalTrendChart';
 import { PartyBadge } from '../components/PartyBadge';
 import { fmtInt, fmtPct, fmtPts } from '../lib/format';
 import type {
   CandidateData,
+  CyprusMapData,
   DistrictName,
   ElectionMeta,
+  NeighborhoodData,
   PartyMeta,
   RegionData,
 } from '../types/election';
@@ -15,30 +21,28 @@ interface DistrictsViewProps {
   meta: ElectionMeta;
   partiesMap: Record<string, PartyMeta>;
   regions: RegionData[];
+  neighborhoods: NeighborhoodData[];
+  mapData: CyprusMapData | null;
   candidatesMap: Record<string, CandidateData>;
   onOpenCandidate: (cand: CandidateData) => void;
   onOpenRegion: (reg: RegionData) => void;
+  onOpenNeighborhood: (mah: NeighborhoodData) => void;
 }
-
-const METRIC_OPTIONS: { key: DistrictMapMetric; label: string }[] = [
-  { key: 'winner', label: 'Kazanan Parti' },
-  { key: 'ctpShare', label: 'CTP Oranı' },
-  { key: 'ubpShare', label: 'UBP Oranı' },
-  { key: 'turnout', label: 'Katılım %' },
-  { key: 'invalidRate', label: 'Geçersiz %' },
-  { key: 'margin', label: '1.–2. Fark' },
-];
 
 export const DistrictsView: React.FC<DistrictsViewProps> = ({
   meta,
   partiesMap,
   regions,
+  neighborhoods,
+  mapData,
   candidatesMap,
   onOpenCandidate,
   onOpenRegion,
+  onOpenNeighborhood,
 }) => {
   const [selectedName, setSelectedName] = useState<DistrictName>('Lefkoşa');
-  const [mapMetric, setMapMetric] = useState<DistrictMapMetric>('winner');
+  const [mapLayer, setMapLayer] = useState<MapLayerMode>('districts');
+  const [mapMetric, setMapMetric] = useState<MapMetricMode>('winner');
   const [detailMode, setDetailMode] = useState<'ballots' | 'dhondt'>('ballots');
 
   const activeDistrict = useMemo(
@@ -122,30 +126,29 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
         <div className="panel">
           <div className="panel-header">
             <div>
-              <h2 className="panel-title">İlçe Haritası</h2>
-              <p className="panel-subtitle">Katman seçip ilçeye tıklayarak derinlemesine inceleyin</p>
+              <h2 className="panel-title">Kuzey Kıbrıs Seçim Haritası</h2>
+              <p className="panel-subtitle">
+                6 ilçe, 19 belediye bölgesi ve 251 köy/mahalle poligonu · Yakınlaştırıp tıklayarak inceleyin
+              </p>
             </div>
           </div>
-          <div className="chip-row" style={{ marginBottom: '12px' }}>
-            {METRIC_OPTIONS.map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                className="chip-btn"
-                aria-pressed={mapMetric === opt.key}
-                onClick={() => setMapMetric(opt.key)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          <CyprusDistrictMap
-            districts={meta.districts}
-            partiesMap={partiesMap}
-            selectedDistrict={activeDistrict.name}
-            metric={mapMetric}
-            onSelectDistrict={setSelectedName}
-          />
+          {mapData && (
+            <CyprusElectionMap
+              mapData={mapData}
+              districts={meta.districts}
+              regions={regions}
+              neighborhoods={neighborhoods}
+              partiesMap={partiesMap}
+              layer={mapLayer}
+              onLayerChange={setMapLayer}
+              metric={mapMetric}
+              onMetricChange={setMapMetric}
+              selectedDistrict={activeDistrict.name}
+              onSelectDistrict={setSelectedName}
+              onOpenRegion={onOpenRegion}
+              onOpenNeighborhood={onOpenNeighborhood}
+            />
+          )}
           <p style={{ marginTop: '10px', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
             Not: 2026 ulusal saf mühür sisteminde milletvekili dağılımı partilerin{' '}
             <strong>ülke geneli toplam oyu</strong> üzerinden d’Hondt ile hesaplanır; ilçe barları ise

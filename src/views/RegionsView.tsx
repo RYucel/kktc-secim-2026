@@ -1,10 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDownUp, Download } from 'lucide-react';
+import { ArrowDownUp, ChevronDown, ChevronUp, Download } from 'lucide-react';
+import {
+  CyprusElectionMap,
+  type MapLayerMode,
+  type MapMetricMode,
+} from '../components/CyprusElectionMap';
 import { PartyBadge } from '../components/PartyBadge';
 import { loadBallotBoxes } from '../lib/dataClient';
 import { downloadCsv, fmtInt, fmtPct, fmtPts, normalizeTr } from '../lib/format';
 import type {
   BallotBoxData,
+  CyprusMapData,
+  DistrictData,
+  DistrictName,
   NeighborhoodData,
   PartyMeta,
   RegionData,
@@ -13,6 +21,8 @@ import type {
 interface RegionsViewProps {
   regions: RegionData[];
   neighborhoods: NeighborhoodData[];
+  districts: DistrictData[];
+  mapData: CyprusMapData | null;
   parties: PartyMeta[];
   partiesMap: Record<string, PartyMeta>;
   onOpenRegion: (r: RegionData) => void;
@@ -28,12 +38,17 @@ const DISTRICTS = ['Tümü', 'Lefkoşa', 'Gazimağusa', 'Girne', 'İskele', 'Gü
 export const RegionsView: React.FC<RegionsViewProps> = ({
   regions,
   neighborhoods,
+  districts,
+  mapData,
   parties,
   partiesMap,
   onOpenRegion,
   onOpenNeighborhood,
 }) => {
   const [granularity, setGranularity] = useState<Granularity>('neighborhoods');
+  const [mapOpen, setMapOpen] = useState(true);
+  const [mapLayer, setMapLayer] = useState<MapLayerMode>('villages');
+  const [mapMetric, setMapMetric] = useState<MapMetricMode>('winner');
   const [districtFilter, setDistrictFilter] = useState<string>('Tümü');
   const [regionFilter, setRegionFilter] = useState<string>('Tümü');
   const [winnerFilter, setWinnerFilter] = useState<string>('Tümü');
@@ -285,6 +300,52 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
 
   return (
     <div>
+      {/* Interactive Village / Region Choropleth Map */}
+      {mapData && (
+        <div className="panel section-block" style={{ marginBottom: '18px' }}>
+          <div className="panel-header" style={{ marginBottom: mapOpen ? '12px' : 0 }}>
+            <div>
+              <h2 className="panel-title">İnteraktif Köy, Mahalle &amp; Bölge Haritası</h2>
+              <p className="panel-subtitle">
+                Resmi DLS idari sınırları üzerinde 251 köy/mahalle veya 19 belediye bölgesi · Detay
+                çekmecesi için herhangi bir poligona tıklayın
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setMapOpen((v) => !v)}
+            >
+              {mapOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              {mapOpen ? 'Haritayı Gizle' : 'Haritayı Göster'}
+            </button>
+          </div>
+          {mapOpen && (
+            <CyprusElectionMap
+              mapData={mapData}
+              districts={districts}
+              regions={regions}
+              neighborhoods={neighborhoods}
+              partiesMap={partiesMap}
+              layer={mapLayer}
+              onLayerChange={setMapLayer}
+              metric={mapMetric}
+              onMetricChange={setMapMetric}
+              selectedDistrict={
+                districtFilter === 'Tümü' ? 'Tümü' : (districtFilter as DistrictName)
+              }
+              onSelectDistrict={(d) => {
+                setDistrictFilter(d);
+                setRegionFilter('Tümü');
+                setPage(1);
+              }}
+              onOpenRegion={onOpenRegion}
+              onOpenNeighborhood={onOpenNeighborhood}
+            />
+          )}
+        </div>
+      )}
+
       {/* Top Controls */}
       <div className="filter-bar">
         <div className="segmented" role="group" aria-label="Veri düzeyi">

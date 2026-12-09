@@ -1,6 +1,7 @@
 import type {
   BallotBoxData,
   CandidateData,
+  CyprusMapData,
   ElectionMeta,
   NeighborhoodData,
   RegionData,
@@ -101,4 +102,8 @@ export async function loadPartyCandidateMahalle(
   partySlug: string
 ): Promise<CacheEntry<Record<string, [number, number][]>>> {
   return loadCached<Record<string, [number, number][]>>(`data/cand_mahalle/${partySlug}.json`);
+}
+
+export async function loadCyprusMap(): Promise<CacheEntry<CyprusMapData>> {
+  return loadCached<CyprusMapData>('data/cyprus_map.json');
 }

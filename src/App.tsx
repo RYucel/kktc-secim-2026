@@ -5,6 +5,7 @@ import { RegionDetailDrawer } from './components/RegionDetailDrawer';
 import {
   GITHUB_REPO,
   loadCandidates,
+  loadCyprusMap,
   loadMeta,
   loadNeighborhoods,
   loadRegions,
@@ -12,6 +13,7 @@ import {
 } from './lib/dataClient';
 import type {
   CandidateData,
+  CyprusMapData,
   ElectionMeta,
   NeighborhoodData,
   PartyMeta,
@@ -30,6 +32,7 @@ export const App: React.FC = () => {
   const [regions, setRegions] = useState<RegionData[] | null>(null);
   const [neighborhoods, setNeighborhoods] = useState<NeighborhoodData[] | null>(null);
   const [candidates, setCandidates] = useState<CandidateData[] | null>(null);
+  const [mapData, setMapData] = useState<CyprusMapData | null>(null);
   const [dataSource, setDataSource] = useState<DataSourceMode>('github');
   const [error, setError] = useState<string | null>(null);
 
@@ -43,14 +46,15 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([loadMeta(), loadRegions(), loadNeighborhoods(), loadCandidates()])
-      .then(([mRes, rRes, nRes, cRes]) => {
+    Promise.all([loadMeta(), loadRegions(), loadNeighborhoods(), loadCandidates(), loadCyprusMap()])
+      .then(([mRes, rRes, nRes, cRes, mapRes]) => {
         if (!alive) return;
         setMeta(mRes.data);
         setDataSource(mRes.source);
         setRegions(rRes.data);
         setNeighborhoods(nRes.data);
         setCandidates(cRes.data);
+        setMapData(mapRes.data);
 
         // Preselect top CTP & top UBP candidates for Compare Studio
         const sorted = [...cRes.data].sort((a, b) => b.tercih - a.tercih);
@@ -136,11 +140,17 @@ export const App: React.FC = () => {
                   meta={meta}
                   partiesMap={partiesMap}
                   regions={regions}
+                  neighborhoods={neighborhoods}
+                  mapData={mapData}
                   candidatesMap={candidatesMap}
                   onOpenCandidate={setSelectedCandidate}
                   onOpenRegion={(reg) => {
                     setSelectedNeighborhood(null);
                     setSelectedRegion(reg);
+                  }}
+                  onOpenNeighborhood={(mah) => {
+                    setSelectedRegion(null);
+                    setSelectedNeighborhood(mah);
                   }}
                 />
               )}
@@ -148,6 +158,8 @@ export const App: React.FC = () => {
                 <RegionsView
                   regions={regions}
                   neighborhoods={neighborhoods}
+                  districts={meta.districts}
+                  mapData={mapData}
                   parties={meta.parties}
                   partiesMap={partiesMap}
                   onOpenRegion={(reg) => {
