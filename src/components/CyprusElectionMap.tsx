@@ -1,5 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { Maximize2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Expand, Maximize2, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { fmtInt, fmtPct, fmtPts } from '../lib/format';
 import type {
   CyprusMapData,
@@ -114,14 +114,41 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
   const [viewBox, setViewBox] = useState<[number, number, number, number]>([vbX, vbY, vbW, vbH]);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [focusDist, setFocusDist] = useState<DistrictName | 'Tümü'>('Tümü');
+  const [isExpanded, setIsExpanded] = useState(false);
+
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const dragRef = useRef<{ active: boolean; startX: number; startY: number; origVb: [number, number, number, number]; moved: boolean }>({
+  const dragRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    origVb: [number, number, number, number];
+    moved: boolean;
+  }>({
     active: false,
     startX: 0,
     startY: 0,
     origVb: [vbX, vbY, vbW, vbH],
     moved: false,
   });
+
+  useEffect(() => {
+    if (!isExpanded) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        // Only close modal if no RegionDetailDrawer dialog is mounted above it
+        if (!document.querySelector('.drawer-backdrop')) {
+          setIsExpanded(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isExpanded]);
 
   const districtByName = useMemo(
     () => new Map(districts.map((d) => [d.name, d])),
@@ -168,7 +195,6 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
         Object.entries(r.parties).forEach(([k, v]) => {
           shares[k] = v.share;
         });
-        // Weighted delta from neighborhoods inside region
         const subMah = neighborhoods.filter((n) => n.regionId === r.id);
         const wCast = subMah.reduce((s, m) => s + m.cast2026, 0);
         const ctpDelta =
@@ -196,7 +222,6 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
       return out;
     }
 
-    // Villages / Quarters layer
     for (const v of mapData.villages) {
       const linked = v.mahalleIds
         .map((id) => mahById.get(id))
@@ -264,47 +289,46 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
     if (!st) return { fill: '#dcdad0', fillOpacity: 0.7 };
     if (metric === 'winner') {
       const c = partiesMap[st.winner]?.color ?? '#2e8b57';
-      // Scale opacity slightly by margin for depth (0.62 to 0.96)
-      const op = Math.max(0.6, Math.min(0.96, 0.58 + st.marginPts / 45));
+      const op = Math.max(0.68, Math.min(0.98, 0.65 + st.marginPts / 42));
       return { fill: c, fillOpacity: op };
     }
     if (metric === 'ctpShare') {
       const v = st.shares['CTP'] ?? 0;
-      return { fill: lerpColor((v - 0.15) / 0.45, '#e8f5ee', '#156b3a'), fillOpacity: 0.94 };
+      return { fill: lerpColor((v - 0.15) / 0.45, '#e8f5ee', '#156b3a'), fillOpacity: 0.95 };
     }
     if (metric === 'ubpShare') {
       const v = st.shares['UBP'] ?? 0;
-      return { fill: lerpColor((v - 0.15) / 0.45, '#fdf0e2', '#c85a08'), fillOpacity: 0.94 };
+      return { fill: lerpColor((v - 0.15) / 0.45, '#fdf0e2', '#c85a08'), fillOpacity: 0.95 };
     }
     if (metric === 'tdpShare') {
       const v = st.shares['TDP'] ?? 0;
-      return { fill: lerpColor(v / 0.18, '#eaf0fe', '#1d4ed8'), fillOpacity: 0.94 };
+      return { fill: lerpColor(v / 0.18, '#eaf0fe', '#1d4ed8'), fillOpacity: 0.95 };
     }
     if (metric === 'ydpShare') {
       const v = st.shares['YDP'] ?? 0;
-      return { fill: lerpColor(v / 0.3, '#fdecec', '#991b1b'), fillOpacity: 0.94 };
+      return { fill: lerpColor(v / 0.3, '#fdecec', '#991b1b'), fillOpacity: 0.95 };
     }
     if (metric === 'dpShare') {
       const v = st.shares['DP'] ?? 0;
-      return { fill: lerpColor(v / 0.2, '#e6f7fa', '#0e7490'), fillOpacity: 0.94 };
+      return { fill: lerpColor(v / 0.2, '#e6f7fa', '#0e7490'), fillOpacity: 0.95 };
     }
     if (metric === 'hpShare') {
       const v = st.shares['HP'] ?? 0;
-      return { fill: lerpColor(v / 0.12, '#f3edfe', '#6d28d9'), fillOpacity: 0.94 };
+      return { fill: lerpColor(v / 0.12, '#f3edfe', '#6d28d9'), fillOpacity: 0.95 };
     }
     if (metric === 'turnout') {
-      return { fill: lerpColor((st.turnout - 0.55) / 0.3, '#e1f0f2', '#174e54'), fillOpacity: 0.94 };
+      return { fill: lerpColor((st.turnout - 0.55) / 0.3, '#e1f0f2', '#174e54'), fillOpacity: 0.95 };
     }
     if (metric === 'invalidRate') {
       return {
         fill: lerpColor((st.invalidRate - 0.025) / 0.08, '#fef8e7', '#b45309'),
-        fillOpacity: 0.94,
+        fillOpacity: 0.95,
       };
     }
     if (metric === 'ctpDelta') {
-      return { fill: divergingColor(st.ctpDelta), fillOpacity: 0.94 };
+      return { fill: divergingColor(st.ctpDelta), fillOpacity: 0.95 };
     }
-    return { fill: divergingColor(st.ubpDelta), fillOpacity: 0.94 };
+    return { fill: divergingColor(st.ubpDelta), fillOpacity: 0.95 };
   };
 
   // Zoom / Pan helpers
@@ -312,7 +336,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
 
   const zoomAt = (factor: number, cx?: number, cy?: number) => {
     setViewBox(([x, y, w, h]) => {
-      const nextW = Math.max(vbW / 8, Math.min(vbW, w / factor));
+      const nextW = Math.max(vbW / 10, Math.min(vbW, w / factor));
       const nextH = nextW * (vbH / vbW);
       const anchorX = cx ?? x + w / 2;
       const anchorY = cy ?? y + h / 2;
@@ -396,9 +420,9 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
 
   const hoveredStats = hoveredKey ? statsByKey.get(hoveredKey) ?? null : null;
 
-  return (
-    <div className="map-container-wrap">
-      {/* Top Toolbar: Layer Switcher + District Focus */}
+  const renderMapBody = (expandedView: boolean) => (
+    <>
+      {/* Top Toolbar: Layer Switcher + District Focus + Expand Button */}
       <div className="map-toolbar">
         <div className="segmented" role="group" aria-label="Harita katmanı">
           <button
@@ -450,16 +474,28 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
             </button>
           ))}
         </div>
+
+        {!expandedView && (
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ height: '32px', fontSize: '0.82rem', paddingInline: '11px' }}
+            onClick={() => setIsExpanded(true)}
+          >
+            <Expand size={14} />
+            Büyük Harita
+          </button>
+        )}
       </div>
 
       {/* Metric Chips */}
-      <div className="chip-row" style={{ marginBottom: '10px', gap: '5px' }}>
+      <div className="chip-row" style={{ gap: '5px' }}>
         {METRIC_LABELS.map((m) => (
           <button
             key={m.key}
             type="button"
             className="chip-btn"
-            style={{ height: '29px', fontSize: '0.79rem', paddingInline: '10px' }}
+            style={{ height: '28px', fontSize: '0.78rem', paddingInline: '9px' }}
             aria-pressed={metric === m.key}
             onClick={() => onMetricChange(m.key)}
           >
@@ -469,7 +505,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
       </div>
 
       {/* Map Viewport */}
-      <div className="map-stage">
+      <div className={expandedView ? 'map-stage map-stage-expanded' : 'map-stage'}>
         <svg
           ref={svgRef}
           viewBox={`${viewBox[0]} ${viewBox[1]} ${viewBox[2]} ${viewBox[3]}`}
@@ -526,8 +562,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
               const st = statsByKey.get(r.id);
               const { fill, fillOpacity } = getFill(st);
               const isHover = hoveredKey === r.id;
-              const dimmed =
-                selectedDistrict !== 'Tümü' && r.district !== selectedDistrict;
+              const dimmed = focusDist !== 'Tümü' && r.district !== focusDist;
               return (
                 <path
                   key={r.id}
@@ -555,14 +590,13 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
               const st = statsByKey.get(v.id);
               const { fill, fillOpacity } = getFill(st);
               const isHover = hoveredKey === v.id;
-              const dimmed =
-                selectedDistrict !== 'Tümü' && v.district !== selectedDistrict;
+              const dimmed = focusDist !== 'Tümü' && v.district !== focusDist;
               return (
                 <path
                   key={v.id}
                   d={v.d}
                   fill={fill}
-                  fillOpacity={dimmed ? 0.3 : fillOpacity}
+                  fillOpacity={dimmed ? 0.32 : fillOpacity}
                   stroke={isHover ? '#1a1a18' : '#ffffff'}
                   strokeWidth={isHover ? 2.2 : 0.7}
                   vectorEffect="non-scaling-stroke"
@@ -628,7 +662,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
                       paintOrder="stroke"
                     >
                       {metric === 'winner'
-                        ? `${d.name === 'İskele' || d.name === 'Lefke' ? '' : ''}${st.winner} ${fmtPct(st.shares[st.winner], 1)}`
+                        ? `${st.winner} ${fmtPct(st.shares[st.winner], 1)}`
                         : metric === 'turnout'
                           ? fmtPct(st.turnout, 1)
                           : metric === 'invalidRate'
@@ -638,9 +672,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
                               : metric === 'ubpDelta'
                                 ? fmtPts(st.ubpDelta)
                                 : fmtPct(
-                                    st.shares[
-                                      metric.replace('Share', '').toUpperCase()
-                                    ],
+                                    st.shares[metric.replace('Share', '').toUpperCase()],
                                     1
                                   )}
                     </text>
@@ -671,16 +703,17 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
               );
             })}
 
-          {layer === 'villages' && zoomRatio >= 1.8 &&
+          {layer === 'villages' &&
+            zoomRatio >= 1.8 &&
             mapData.villages.map((v) => {
-              const fontSz = 9 / zoomRatio;
+              const fontSz = (expandedView ? 10.5 : 9) / zoomRatio;
               return (
                 <text
                   key={`vlbl-${v.id}`}
                   x={v.lx}
                   y={v.ly}
                   textAnchor="middle"
-                  fontSize={fontSz * 1.4}
+                  fontSize={fontSz * 1.35}
                   fontWeight="700"
                   fill="#1a1a18"
                   stroke="#ffffff"
@@ -715,9 +748,19 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
               <Maximize2 size={15} />
             </button>
           )}
+          {!expandedView && (
+            <button
+              type="button"
+              onClick={() => setIsExpanded(true)}
+              title="Büyük Pencerede Aç"
+              aria-label="Büyük Pencerede Aç"
+            >
+              <Expand size={15} />
+            </button>
+          )}
         </div>
 
-        {/* Scale Bar */}
+        {/* Compact Scale Bar */}
         <div className="map-scale-bar">
           <div
             className="map-scale-line"
@@ -769,6 +812,48 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
         Harita Kaynağı: Kıbrıs Tapu ve Kadastro Dairesi (DLS, Ağustos 2024 İdari Sınırlar) ·
         Seçim Verisi: KKTC YSK (2026)
       </div>
+    </>
+  );
+
+  return (
+    <div className="map-container-wrap">
+      {!isExpanded && renderMapBody(false)}
+
+      {isExpanded && (
+        <div
+          className="map-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Kuzey Kıbrıs İnteraktif Seçim Haritası — Büyük Görünüm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsExpanded(false);
+          }}
+        >
+          <div className="map-modal-dialog">
+            <div className="map-modal-header">
+              <div>
+                <h2 style={{ fontSize: '1.22rem', fontWeight: 900, letterSpacing: '-0.02em' }}>
+                  Kuzey Kıbrıs İnteraktif Seçim Haritası
+                </h2>
+                <p style={{ fontSize: '0.85rem', color: 'var(--ink-secondary)' }}>
+                  6 ilçe, 19 belediye bölgesi ve 251 köy/mahalle poligonu · Köy veya bölgeye
+                  tıklayarak sandık detaylarını açabilirsiniz
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setIsExpanded(false)}
+              >
+                <X size={16} />
+                Kapat
+              </button>
+            </div>
+
+            {renderMapBody(true)}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
