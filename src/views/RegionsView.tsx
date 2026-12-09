@@ -13,12 +13,16 @@ import type {
   CyprusMapData,
   DistrictData,
   DistrictName,
+  ElectionMeta,
+  ElectionYear,
   NeighborhoodData,
   PartyMeta,
   RegionData,
 } from '../types/election';
 
 interface RegionsViewProps {
+  selectedYear: ElectionYear;
+  election: ElectionMeta['election'];
   regions: RegionData[];
   neighborhoods: NeighborhoodData[];
   districts: DistrictData[];
@@ -36,6 +40,8 @@ type SortField = 'name' | 'registered' | 'turnout' | 'invalid' | 'ctp' | 'ubp' |
 const DISTRICTS = ['Tümü', 'Lefkoşa', 'Gazimağusa', 'Girne', 'İskele', 'Güzelyurt', 'Lefke'];
 
 export const RegionsView: React.FC<RegionsViewProps> = ({
+  selectedYear,
+  election,
   regions,
   neighborhoods,
   districts,
@@ -62,10 +68,16 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
   const [loadingBoxes, setLoadingBoxes] = useState(false);
 
   useEffect(() => {
+    setBallotBoxes(null);
+    setWinnerFilter('Tümü');
+    setMapMetric('winner');
+  }, [selectedYear]);
+
+  useEffect(() => {
     if (granularity !== 'sandik' || ballotBoxes !== null) return;
     let active = true;
     setLoadingBoxes(true);
-    loadBallotBoxes()
+    loadBallotBoxes(selectedYear)
       .then((res) => {
         if (active) setBallotBoxes(res.data);
       })
@@ -75,7 +87,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
     return () => {
       active = false;
     };
-  }, [granularity, ballotBoxes]);
+  }, [granularity, ballotBoxes, selectedYear]);
 
   const availableRegions = useMemo(() => {
     if (districtFilter === 'Tümü') return regions;
@@ -204,7 +216,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
   const handleExport = () => {
     if (granularity === 'regions') {
       downloadCsv(
-        'kktc_2026_bolgeler.csv',
+        `kktc_${selectedYear}_bolgeler.csv`,
         ['İlçe', 'Bölge', 'Sandık', 'Seçmen', 'Katılım %', 'Geçersiz %', '1. Parti', 'CTP %', 'UBP %', 'TDP %', 'YDP %', 'DP %', 'HP %'],
         filteredRegions.map((r) => [
           r.district,
@@ -224,7 +236,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
       );
     } else if (granularity === 'neighborhoods') {
       downloadCsv(
-        'kktc_2026_mahalleler.csv',
+        `kktc_${selectedYear}_mahalleler.csv`,
         ['İlçe', 'Bölge', 'Mahalle/Köy', 'Seçmen', 'Katılım %', 'Geçersiz %', '1. Parti', 'Yörünge (13-18-22-26)', 'CTP %', 'UBP %', 'TDP %', 'YDP %', 'DP %', 'HP %'],
         filteredNeighborhoods.map((m) => [
           m.district,
@@ -245,7 +257,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
       );
     } else {
       downloadCsv(
-        'kktc_2026_sandiklar.csv',
+        `kktc_${selectedYear}_sandiklar.csv`,
         ['İlçe', 'Bölge', 'Mahalle', 'Sandık No', 'Seçmen', 'Katılım %', 'Geçersiz %', '1. Parti', 'CTP %', 'UBP %'],
         filteredBoxes.map((b) => [
           b.district,
@@ -264,9 +276,9 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
   };
 
   const renderStackedBar = (shares: Record<string, number>) => {
-    const order = ['CTP', 'UBP', 'TDP', 'YDP', 'DP', 'HP'];
+    const order = parties.filter((p) => p.code !== 'BAGIMSIZ').slice(0, 6).map((p) => p.code);
     return (
-      <div className="mini-stack" title="CTP / UBP / TDP / YDP / DP / HP">
+      <div className="mini-stack" title={order.join(' / ')}>
         {order.map((code) => {
           const pct = (shares[code] ?? 0) * 100;
           if (pct <= 0.3) return null;
@@ -322,10 +334,13 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
           </div>
           {mapOpen && (
             <CyprusElectionMap
+              year={selectedYear}
+              prevYear={election.prevYear}
               mapData={mapData}
               districts={districts}
               regions={regions}
               neighborhoods={neighborhoods}
+              parties={parties}
               partiesMap={partiesMap}
               layer={mapLayer}
               onLayerChange={setMapLayer}
@@ -357,7 +372,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
               setPage(1);
             }}
           >
-            19 Bölge / Belediye
+            {regions.length} Bölge / Belediye
           </button>
           <button
             type="button"
@@ -367,7 +382,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
               setPage(1);
             }}
           >
-            238 Mahalle / Köy
+            {neighborhoods.length} Mahalle / Köy
           </button>
           <button
             type="button"
@@ -377,7 +392,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
               setPage(1);
             }}
           >
-            998 Sandık
+            {election.totalSandik} Sandık
           </button>
         </div>
 

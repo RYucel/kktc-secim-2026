@@ -45,6 +45,8 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
   const [mapMetric, setMapMetric] = useState<MapMetricMode>('winner');
   const [detailMode, setDetailMode] = useState<'ballots' | 'dhondt'>('ballots');
 
+  const { election, parties } = meta;
+
   const activeDistrict = useMemo(
     () => meta.districts.find((d) => d.name === selectedName) ?? meta.districts[0],
     [meta.districts, selectedName]
@@ -56,29 +58,32 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
   );
 
   const districtTrendSeries = useMemo<TrendSeriesItem[]>(() => {
-    return meta.parties
-      .filter((p) => p.code !== 'BAGIMSIZ')
-      .map((p) => ({
-        code: p.code,
-        color: p.color,
+    const core = ['CTP', 'UBP', 'DP', 'TDP', 'HP', 'YDP', 'TAM PARTİ', 'BY'];
+    const present = new Set([...parties.map((p) => p.code), ...core]);
+    return [...present]
+      .filter((code) => code !== 'BAGIMSIZ' && partiesMap[code])
+      .map((code) => ({
+        code,
+        color: partiesMap[code].color,
         values: {
-          '2013': activeDistrict.history['2013']?.shares[p.code] ?? null,
-          '2018': activeDistrict.history['2018']?.shares[p.code] ?? null,
-          '2022': activeDistrict.history['2022']?.shares[p.code] ?? null,
-          '2026': activeDistrict.history['2026']?.shares[p.code] ?? null,
+          '2013': activeDistrict.history['2013']?.shares[code] ?? null,
+          '2018': activeDistrict.history['2018']?.shares[code] ?? null,
+          '2022': activeDistrict.history['2022']?.shares[code] ?? null,
+          '2026': activeDistrict.history['2026']?.shares[code] ?? null,
         },
-      }));
-  }, [activeDistrict, meta.parties]);
+      }))
+      .filter((s) => Object.values(s.values).some((v) => v !== null));
+  }, [activeDistrict, parties, partiesMap]);
 
   const sortedParties = useMemo(() => {
-    return meta.parties
+    return parties
       .map((p) => ({
         meta: p,
         stats: activeDistrict.parties2026[p.code],
         seats: activeDistrict.seatsByParty[p.code] ?? 0,
       }))
       .sort((a, b) => (b.stats?.share ?? 0) - (a.stats?.share ?? 0));
-  }, [meta.parties, activeDistrict]);
+  }, [parties, activeDistrict]);
 
   const electedCandList = useMemo(
     () =>
@@ -86,6 +91,11 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
         .map((id) => candidatesMap[id])
         .filter((c): c is CandidateData => Boolean(c)),
     [activeDistrict.electedMPs, candidatesMap]
+  );
+
+  const tableParties = useMemo(
+    () => parties.filter((p) => p.code !== 'BAGIMSIZ').slice(0, 6),
+    [parties]
   );
 
   return (
@@ -126,7 +136,7 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
         <div className="panel">
           <div className="panel-header">
             <div>
-              <h2 className="panel-title">Kuzey Kıbrıs Seçim Haritası</h2>
+              <h2 className="panel-title">Kuzey Kıbrıs Seçim Haritası ({election.year})</h2>
               <p className="panel-subtitle">
                 6 ilçe, 19 belediye bölgesi ve 251 köy/mahalle poligonu · Yakınlaştırıp tıklayarak inceleyin
               </p>
@@ -134,10 +144,13 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
           </div>
           {mapData && (
             <CyprusElectionMap
+              year={election.year}
+              prevYear={election.prevYear}
               mapData={mapData}
               districts={meta.districts}
               regions={regions}
               neighborhoods={neighborhoods}
+              parties={parties}
               partiesMap={partiesMap}
               layer={mapLayer}
               onLayerChange={setMapLayer}
@@ -150,9 +163,11 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
             />
           )}
           <p style={{ marginTop: '10px', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-            Not: 2026 ulusal saf mühür sisteminde milletvekili dağılımı partilerin{' '}
-            <strong>ülke geneli toplam oyu</strong> üzerinden d’Hondt ile hesaplanır; ilçe barları ise
-            o ilçedeki <strong>{activeDistrict.sandikCount} sandığın</strong> fiili oy dağılımını gösterir.
+            {election.year === 2026
+              ? `Not: 2026 ulusal saf mühür sisteminde milletvekili dağılımı partilerin ülke geneli toplam oyu üzerinden d’Hondt ile hesaplanır; ilçe barları ise o ilçedeki ${activeDistrict.sandikCount} sandığın fiili oy dağılımını gösterir.`
+              : activeDistrict.seatNote
+                ? activeDistrict.seatNote
+                : `${election.year} seçiminde (${election.system}) adayların oyları kendi ilçeleri bazında d’Hondt ile milletvekilliğine dönüştürülmüştür; ilçe barları ${activeDistrict.sandikCount} sandığın fiili oy dağılımını gösterir.`}
           </p>
         </div>
 
@@ -160,7 +175,7 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
           <div className="panel-header">
             <div>
               <h2 className="panel-title">
-                {activeDistrict.name} İlçesi · {activeDistrict.seatsTotal} Milletvekili
+                {activeDistrict.name} İlçesi ({election.year}) · {activeDistrict.seatsTotal} Milletvekili
               </h2>
               <p className="panel-subtitle">
                 {fmtInt(activeDistrict.registered)} seçmen · {activeDistrict.sandikCount} sandık ·{' '}
@@ -212,7 +227,7 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
                     >
                       <div
                         style={{
-                          width: `${Math.min(100, (share / 0.48) * 100)}%`,
+                          width: `${Math.min(100, (share / 0.5) * 100)}%`,
                           height: '100%',
                           backgroundColor: pm.color,
                         }}
@@ -242,6 +257,10 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
                 );
               })}
             </div>
+          ) : activeDistrict.dhondt.length === 0 ? (
+            <p style={{ color: 'var(--ink-secondary)', fontSize: '0.9rem' }}>
+              {activeDistrict.seatNote ?? 'Bu seçim çevresi için ayrı d’Hondt tablosu bulunmuyor.'}
+            </p>
           ) : (
             <div className="table-wrap">
               <table className="data-table">
@@ -249,7 +268,7 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
                   <tr>
                     <th>Sıra</th>
                     <th>Parti</th>
-                    <th className="num">YSK 39C(2) Bölme Değeri</th>
+                    <th className="num">d’Hondt Bölme Değeri</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -282,45 +301,53 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
           <div className="panel-header">
             <div>
               <h2 className="panel-title">
-                {activeDistrict.name} İlçesinden Seçilen {electedCandList.length} Milletvekili
+                {activeDistrict.name} — {election.year} Seçilen {electedCandList.length} Milletvekili
               </h2>
               <p className="panel-subtitle">Aday dosyası ve sandık dağılımı için tıklayın</p>
             </div>
           </div>
-          <div className="mp-grid">
-            {electedCandList.map((cand) => (
-              <button
-                key={cand.id}
-                type="button"
-                className="mp-item"
-                onClick={() => onOpenCandidate(cand)}
-              >
-                <PartyBadge partyCode={cand.party} partiesMap={partiesMap} size="sm" hideCode />
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div
-                    style={{
-                      fontWeight: 800,
-                      fontSize: '0.87rem',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {cand.name}
+          {electedCandList.length === 0 ? (
+            <p style={{ color: 'var(--ink-secondary)', fontSize: '0.88rem' }}>
+              {activeDistrict.seatNote ?? 'Bu ilçe için ayrı seçilen milletvekili listesi bulunmuyor.'}
+            </p>
+          ) : (
+            <div className="mp-grid">
+              {electedCandList.map((cand) => (
+                <button
+                  key={cand.id}
+                  type="button"
+                  className="mp-item"
+                  onClick={() => onOpenCandidate(cand)}
+                >
+                  <PartyBadge partyCode={cand.party} partiesMap={partiesMap} size="sm" hideCode />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div
+                      style={{
+                        fontWeight: 800,
+                        fontSize: '0.87rem',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {cand.name}
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }} className="tabular">
+                      {cand.party} · #{cand.ballotRank} → #{cand.prefRank} · {fmtInt(cand.tercih)} tercih
+                    </div>
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }} className="tabular">
-                    {cand.party} · #{cand.ballotRank} → #{cand.prefRank} · {fmtInt(cand.tercih)} tercih
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="panel">
           <div className="panel-header">
             <div>
-              <h2 className="panel-title">{activeDistrict.name} Belediye Bölgeleri ({districtRegions.length})</h2>
+              <h2 className="panel-title">
+                {activeDistrict.name} Belediye Bölgeleri ({districtRegions.length})
+              </h2>
               <p className="panel-subtitle">Sandık ve mahalle detayı için bölgeye tıklayın</p>
             </div>
           </div>
@@ -375,7 +402,7 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
       {/* 6-District Cross Comparison Table */}
       <div className="section-block">
         <div className="section-header">
-          <h2 className="section-title">6 İlçe Karşılaştırma Tablosu (2026)</h2>
+          <h2 className="section-title">6 İlçe Karşılaştırma Tablosu ({election.year})</h2>
           <p className="section-deck">Satıra tıklayarak ilgili ilçeyi seçebilirsiniz</p>
         </div>
         <div className="table-wrap">
@@ -388,12 +415,9 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
                 <th className="num">Seçmen</th>
                 <th className="num">Katılım</th>
                 <th className="num">Geçersiz</th>
-                <th className="num">CTP</th>
-                <th className="num">UBP</th>
-                <th className="num">TDP</th>
-                <th className="num">YDP</th>
-                <th className="num">DP</th>
-                <th className="num">HP</th>
+                {tableParties.map((p) => (
+                  <th key={p.code} className="num">{p.code}</th>
+                ))}
                 <th className="num">1.–2. Fark</th>
               </tr>
             </thead>
@@ -413,12 +437,11 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
                   <td className="num">{fmtInt(d.registered)}</td>
                   <td className="num">{fmtPct(d.turnout, 2)}</td>
                   <td className="num">{fmtPct(d.invalidRate, 2)}</td>
-                  <td className="num"><strong>{fmtPct(d.parties2026['CTP']?.share, 2)}</strong></td>
-                  <td className="num">{fmtPct(d.parties2026['UBP']?.share, 2)}</td>
-                  <td className="num">{fmtPct(d.parties2026['TDP']?.share, 2)}</td>
-                  <td className="num">{fmtPct(d.parties2026['YDP']?.share, 2)}</td>
-                  <td className="num">{fmtPct(d.parties2026['DP']?.share, 2)}</td>
-                  <td className="num">{fmtPct(d.parties2026['HP']?.share, 2)}</td>
+                  {tableParties.map((p) => (
+                    <td key={p.code} className="num">
+                      {fmtPct(d.parties2026[p.code]?.share, 2)}
+                    </td>
+                  ))}
                   <td className="num">{fmtPts(d.marginPts2026, false)}</td>
                 </tr>
               ))}

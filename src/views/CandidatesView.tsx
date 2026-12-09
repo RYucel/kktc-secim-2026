@@ -2,9 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { ArrowDownUp, Award, Download } from 'lucide-react';
 import { PartyBadge } from '../components/PartyBadge';
 import { downloadCsv, fmtInt, fmtPct, fmtSignedInt, normalizeTr } from '../lib/format';
-import type { CandidateData, PartyMeta } from '../types/election';
+import type { CandidateData, ElectionYear, PartyMeta } from '../types/election';
 
 interface CandidatesViewProps {
+  selectedYear: ElectionYear;
+  hasKarma: boolean;
   candidates: CandidateData[];
   parties: PartyMeta[];
   partiesMap: Record<string, PartyMeta>;
@@ -25,6 +27,8 @@ type CandSortField =
 const DISTRICTS = ['Tümü', 'Lefkoşa', 'Gazimağusa', 'Girne', 'İskele', 'Güzelyurt', 'Lefke'];
 
 export const CandidatesView: React.FC<CandidatesViewProps> = ({
+  selectedYear,
+  hasKarma,
   candidates,
   parties,
   partiesMap,
@@ -98,8 +102,8 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
 
   const handleExport = () => {
     downloadCsv(
-      'kktc_2026_adaylar.csv',
-      ['Parti', 'İlçe', 'Aday Adı', 'Seçildi', 'Pusula Sırası', 'Tercih Sırası', 'Sıra Farkı', 'Mühür', 'Tercih', 'Toplam', 'Tercih/Mühür %', 'Kendi İlçesi %'],
+      `kktc_${selectedYear}_adaylar.csv`,
+      ['Parti', 'İlçe', 'Aday Adı', 'Seçildi', 'Pusula Sırası', 'Tercih Sırası', 'Sıra Farkı', 'Mühür', 'Karma', 'Tercih', 'Toplam', 'Tercih/Mühür %', 'Kendi İlçesi %'],
       filtered.map((c) => [
         c.rawParty,
         c.district,
@@ -109,6 +113,7 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
         c.prefRank,
         c.rankDelta,
         c.muhur,
+        c.karma ?? 0,
         c.tercih,
         c.toplam,
         (c.tercihRate * 100).toFixed(2),
@@ -174,7 +179,7 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
             aria-pressed={partyFilter === 'Tümü'}
             onClick={() => onPartyFilterChange('Tümü')}
           >
-            Tümü (407)
+            Tümü ({candidates.length})
           </button>
           {parties.map((p) => (
             <button
@@ -256,6 +261,7 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
               <SortTh field="prefRank" label="Tercih #" />
               <SortTh field="rankDelta" label="Sıra Farkı" />
               <SortTh field="tercih" label="Tercih" />
+              {hasKarma && <th className="num">Karma</th>}
               <SortTh field="toplam" label="Toplam Oy" />
               <SortTh field="tercihRate" label="Tercih / Mühür" />
               <SortTh field="outsideShare" label="İlçe Dışı %" />
@@ -301,6 +307,7 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
                   <td className="num">
                     <strong>{fmtInt(c.tercih)}</strong>
                   </td>
+                  {hasKarma && <td className="num">{fmtInt(c.karma ?? 0)}</td>}
                   <td className="num">{fmtInt(c.toplam)}</td>
                   <td className="num">{c.party === 'BAGIMSIZ' ? '—' : fmtPct(c.tercihRate, 1)}</td>
                   <td className="num">

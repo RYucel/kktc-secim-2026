@@ -2,10 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRightLeft, Award, X } from 'lucide-react';
 import { loadPartyCandidateMahalle } from '../lib/dataClient';
 import { fmtInt, fmtPct, fmtSignedInt } from '../lib/format';
-import type { CandidateData, DistrictName, NeighborhoodData, PartyMeta, RegionData } from '../types/election';
+import type {
+  CandidateData,
+  DistrictName,
+  ElectionYear,
+  NeighborhoodData,
+  PartyMeta,
+  RegionData,
+} from '../types/election';
 import { PartyBadge } from './PartyBadge';
 
 interface CandidateDrawerProps {
+  selectedYear: ElectionYear;
+  hasKarma: boolean;
   candidate: CandidateData | null;
   partiesMap: Record<string, PartyMeta>;
   regionsMap: Record<string, RegionData>;
@@ -25,6 +34,8 @@ const DISTRICT_ORDER: DistrictName[] = [
 ];
 
 export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
+  selectedYear,
+  hasKarma,
   candidate,
   partiesMap,
   regionsMap,
@@ -40,7 +51,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
   useEffect(() => {
     setShowAllMahalle(false);
     setAllMahalleRows(null);
-  }, [candidate?.id]);
+  }, [candidate?.id, selectedYear]);
 
   useEffect(() => {
     if (!candidate) return;
@@ -77,7 +88,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
     }
     setLoadingAll(true);
     try {
-      const { data } = await loadPartyCandidateMahalle(pMeta.slug);
+      const { data } = await loadPartyCandidateMahalle(selectedYear, pMeta.slug);
       setAllMahalleRows(data[candidate.id] ?? []);
       setShowAllMahalle(true);
     } finally {
@@ -152,8 +163,14 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
             </div>
           </div>
           <div className="drawer-stat">
-            <div className="drawer-stat-label">Parti Mühürü</div>
-            <div className="drawer-stat-value">{fmtInt(candidate.muhur)}</div>
+            <div className="drawer-stat-label">
+              {hasKarma ? 'Mühür / Karma' : 'Parti Mühürü'}
+            </div>
+            <div className="drawer-stat-value">
+              {hasKarma
+                ? `${fmtInt(candidate.muhur)} + ${fmtInt(candidate.karma ?? 0)}`
+                : fmtInt(candidate.muhur)}
+            </div>
           </div>
           <div className="drawer-stat">
             <div className="drawer-stat-label">Tercih / Mühür</div>

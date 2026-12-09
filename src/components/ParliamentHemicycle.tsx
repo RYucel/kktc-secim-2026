@@ -18,6 +18,8 @@ interface SeatDot {
   color: string;
 }
 
+const SPECTRUM_ORDER = ['CTP', 'TDP', 'BKP', 'TKP-YG', 'TKP', 'BY', 'TAM PARTİ', 'HP', 'DP', 'YDP', 'UBP', 'MDP'];
+
 export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
   parties,
   partiesMap,
@@ -30,7 +32,11 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
     [parties]
   );
 
-  // Build 50 seats arranged in 3 concentric semi-circular arcs (12 + 17 + 21 = 50)
+  const zeroSeatBarajParties = useMemo(
+    () => parties.filter((p) => p.passedThreshold && p.seats2026 === 0),
+    [parties]
+  );
+
   const seats = useMemo<SeatDot[]>(() => {
     const rowCounts = [12, 17, 21];
     const radii = [108, 146, 184];
@@ -41,7 +47,6 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
     rowCounts.forEach((count, rIdx) => {
       const r = radii[rIdx];
       for (let i = 0; i < count; i++) {
-        // Sweep from left (pi) to right (0)
         const t = count === 1 ? 0.5 : i / (count - 1);
         const angle = Math.PI - t * Math.PI;
         const x = cx + r * Math.cos(angle);
@@ -50,13 +55,15 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
       }
     });
 
-    // Sort all 50 slots by angle descending (left -> right across hemicycle)
     rawSlots.sort((a, b) => b.angle - a.angle || a.x - b.x);
 
-    // Order parties left-to-right: CTP (25), TDP (3), DP (1), YDP (3), UBP (18)
-    const seatOrder = ['CTP', 'TDP', 'DP', 'YDP', 'UBP'];
+    const orderedCodes = [
+      ...SPECTRUM_ORDER.filter((c) => (partiesMap[c]?.seats2026 ?? 0) > 0),
+      ...seatedParties.map((p) => p.code).filter((c) => !SPECTRUM_ORDER.includes(c)),
+    ];
+
     const seatStream: { party: string; color: string }[] = [];
-    for (const code of seatOrder) {
+    for (const code of orderedCodes) {
       const p = partiesMap[code];
       if (!p || p.seats2026 <= 0) continue;
       for (let k = 0; k < p.seats2026; k++) {
@@ -69,7 +76,7 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
       party: seatStream[idx]?.party ?? 'CTP',
       color: seatStream[idx]?.color ?? '#999',
     }));
-  }, [partiesMap]);
+  }, [partiesMap, seatedParties]);
 
   const activeMeta = highlightedParty ? partiesMap[highlightedParty] : null;
 
@@ -81,7 +88,6 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
         role="img"
         aria-label="50 sandalyeli KKTC Cumhuriyet Meclisi dağılımı"
       >
-        {/* Subtle majority threshold vertical guide at center (25 | 25 -> 26 majority) */}
         <line
           x1={220}
           y1={16}
@@ -92,14 +98,7 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
           strokeDasharray="3 3"
           opacity={0.45}
         />
-        <text
-          x={220}
-          y={12}
-          textAnchor="middle"
-          fontSize="10"
-          fontWeight="700"
-          fill="#6f6e67"
-        >
+        <text x={220} y={12} textAnchor="middle" fontSize="10" fontWeight="700" fill="#6f6e67">
           Salt çoğunluk: 26 sandalye
         </text>
 
@@ -125,7 +124,6 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
           );
         })}
 
-        {/* Center Readout */}
         <text
           x={220}
           y={178}
@@ -144,11 +142,12 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
         <text x={220} y={217} textAnchor="middle" fontSize="10.5" fill="#6f6e67">
           {activeMeta
             ? 'Aday listesi için tıklayın'
-            : 'HP (%5,06) ve baraj altı partiler 0 MV'}
+            : zeroSeatBarajParties.length > 0
+              ? `${zeroSeatBarajParties.map((p) => p.code).join(', ')} barajı geçse de 0 MV`
+              : '%5 barajını geçen partiler d’Hondt ile dağıldı'}
         </text>
       </svg>
 
-      {/* Seat Legend with Official Party Logos */}
       <div
         style={{
           display: 'flex',

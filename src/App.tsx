@@ -15,6 +15,7 @@ import type {
   CandidateData,
   CyprusMapData,
   ElectionMeta,
+  ElectionYear,
   NeighborhoodData,
   PartyMeta,
   RegionData,
@@ -27,16 +28,17 @@ import { OverviewView } from './views/OverviewView';
 import { RegionsView } from './views/RegionsView';
 
 export const App: React.FC = () => {
+  const [selectedYear, setSelectedYear] = useState<ElectionYear>(2026);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [meta, setMeta] = useState<ElectionMeta | null>(null);
   const [regions, setRegions] = useState<RegionData[] | null>(null);
   const [neighborhoods, setNeighborhoods] = useState<NeighborhoodData[] | null>(null);
   const [candidates, setCandidates] = useState<CandidateData[] | null>(null);
   const [mapData, setMapData] = useState<CyprusMapData | null>(null);
+  const [loadingYear, setLoadingYear] = useState(false);
   const [dataSource, setDataSource] = useState<DataSourceMode>('github');
   const [error, setError] = useState<string | null>(null);
 
-  // Interactive drill-down & cross-tab state
   const [candPartyFilter, setCandPartyFilter] = useState<string>('Tümü');
   const [selectedCandidate, setSelectedCandidate] = useState<CandidateData | null>(null);
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<NeighborhoodData | null>(null);
@@ -44,33 +46,63 @@ export const App: React.FC = () => {
   const [compareCandAId, setCompareCandAId] = useState<string>('');
   const [compareCandBId, setCompareCandBId] = useState<string>('');
 
+  // Load static Cyprus shapefile map once
   useEffect(() => {
     let alive = true;
-    Promise.all([loadMeta(), loadRegions(), loadNeighborhoods(), loadCandidates(), loadCyprusMap()])
-      .then(([mRes, rRes, nRes, cRes, mapRes]) => {
+    loadCyprusMap()
+      .then((res) => {
+        if (alive) setMapData(res.data);
+      })
+      .catch(() => {
+        // non-fatal, handled gracefully
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Load selected election year datasets
+  useEffect(() => {
+    let alive = true;
+    setLoadingYear(true);
+    setError(null);
+    setSelectedCandidate(null);
+    setSelectedNeighborhood(null);
+    setSelectedRegion(null);
+    setCandPartyFilter('Tümü');
+
+    Promise.all([
+      loadMeta(selectedYear),
+      loadRegions(selectedYear),
+      loadNeighborhoods(selectedYear),
+      loadCandidates(selectedYear),
+    ])
+      .then(([mRes, rRes, nRes, cRes]) => {
         if (!alive) return;
         setMeta(mRes.data);
         setDataSource(mRes.source);
         setRegions(rRes.data);
         setNeighborhoods(nRes.data);
         setCandidates(cRes.data);
-        setMapData(mapRes.data);
 
-        // Preselect top CTP & top UBP candidates for Compare Studio
-        const sorted = [...cRes.data].sort((a, b) => b.tercih - a.tercih);
+        const sorted = [...cRes.data].sort((a, b) => b.tercih - a.tercih || b.toplam - a.toplam);
         const topCtp = sorted.find((c) => c.party === 'CTP') ?? sorted[0];
-        const topUbp = sorted.find((c) => c.party === 'UBP') ?? sorted[1];
+        const topUbp = sorted.find((c) => c.party === 'UBP' && c.id !== topCtp?.id) ?? sorted[1];
         if (topCtp) setCompareCandAId(topCtp.id);
         if (topUbp) setCompareCandBId(topUbp.id);
       })
       .catch((err: unknown) => {
         if (!alive) return;
         setError(err instanceof Error ? err.message : 'Veriler yüklenirken hata oluştu.');
+      })
+      .finally(() => {
+        if (alive) setLoadingYear(false);
       });
+
     return () => {
       alive = false;
     };
-  }, []);
+  }, [selectedYear]);
 
   const partiesMap = useMemo<Record<string, PartyMeta>>(() => {
     if (!meta) return {};
@@ -109,6 +141,12 @@ export const App: React.FC = () => {
       <Masthead
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        selectedYear={selectedYear}
+        onYearChange={setSelectedYear}
+        meta={meta}
+        candidateCount={candidates?.length ?? 0}
+        neighborhoodCount={neighborhoods?.length ?? 0}
+        loadingYear={loadingYear}
         dataSource={dataSource}
       />
 
@@ -123,7 +161,7 @@ export const App: React.FC = () => {
             <div className="panel">
               <h2 className="panel-title">Seçim verileri yükleniyor...</h2>
               <p className="panel-subtitle">
-                GitHub deposundan 998 sandık, 238 mahalle ve 407 aday verisi getiriliyor.
+                GitHub deposundan {selectedYear} seçim sandık, mahalle ve aday verileri getiriliyor.
               </p>
             </div>
           ) : (
@@ -156,6 +194,8 @@ export const App: React.FC = () => {
               )}
               {activeTab === 'regions' && (
                 <RegionsView
+                  selectedYear={selectedYear}
+                  election={meta.election}
                   regions={regions}
                   neighborhoods={neighborhoods}
                   districts={meta.districts}
@@ -174,6 +214,8 @@ export const App: React.FC = () => {
               )}
               {activeTab === 'candidates' && (
                 <CandidatesView
+                  selectedYear={selectedYear}
+                  hasKarma={meta.election.hasKarma}
                   candidates={candidates}
                   parties={meta.parties}
                   partiesMap={partiesMap}
@@ -184,6 +226,7 @@ export const App: React.FC = () => {
               )}
               {activeTab === 'compare' && (
                 <CompareView
+                  selectedYear={selectedYear}
                   meta={meta}
                   partiesMap={partiesMap}
                   regions={regions}
@@ -212,11 +255,7 @@ export const App: React.FC = () => {
           </div>
           <div>
             Açık Veri Deposu:{' '}
-            <a
-              href={`https://github.com/${GITHUB_REPO}`}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a href={`https://github.com/${GITHUB_REPO}`} target="_blank" rel="noreferrer">
               github.com/{GITHUB_REPO}
             </a>
           </div>
@@ -224,6 +263,8 @@ export const App: React.FC = () => {
       </footer>
 
       <CandidateDrawer
+        selectedYear={selectedYear}
+        hasKarma={meta?.election.hasKarma ?? false}
         candidate={selectedCandidate}
         partiesMap={partiesMap}
         regionsMap={regionsMap}
@@ -238,6 +279,7 @@ export const App: React.FC = () => {
       />
 
       <RegionDetailDrawer
+        selectedYear={selectedYear}
         neighborhood={selectedNeighborhood}
         region={selectedRegion}
         parties={meta?.parties ?? []}

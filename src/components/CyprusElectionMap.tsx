@@ -15,22 +15,20 @@ export type MapLayerMode = 'districts' | 'regions' | 'villages';
 
 export type MapMetricMode =
   | 'winner'
-  | 'ctpShare'
-  | 'ubpShare'
-  | 'tdpShare'
-  | 'ydpShare'
-  | 'dpShare'
-  | 'hpShare'
   | 'turnout'
   | 'invalidRate'
   | 'ctpDelta'
-  | 'ubpDelta';
+  | 'ubpDelta'
+  | `party:${string}`;
 
 interface CyprusElectionMapProps {
+  year: number;
+  prevYear: number | null;
   mapData: CyprusMapData;
   districts: DistrictData[];
   regions: RegionData[];
   neighborhoods: NeighborhoodData[];
+  parties: PartyMeta[];
   partiesMap: Record<string, PartyMeta>;
   layer: MapLayerMode;
   onLayerChange: (l: MapLayerMode) => void;
@@ -42,20 +40,6 @@ interface CyprusElectionMapProps {
   onOpenNeighborhood?: (n: NeighborhoodData) => void;
   height?: number;
 }
-
-const METRIC_LABELS: { key: MapMetricMode; label: string }[] = [
-  { key: 'winner', label: 'Kazanan Parti' },
-  { key: 'ctpShare', label: 'CTP %' },
-  { key: 'ubpShare', label: 'UBP %' },
-  { key: 'tdpShare', label: 'TDP %' },
-  { key: 'ydpShare', label: 'YDP %' },
-  { key: 'dpShare', label: 'DP %' },
-  { key: 'hpShare', label: 'HP %' },
-  { key: 'turnout', label: 'Katılım %' },
-  { key: 'invalidRate', label: 'Geçersiz %' },
-  { key: 'ctpDelta', label: 'CTP 22→26' },
-  { key: 'ubpDelta', label: 'UBP 22→26' },
-];
 
 function lerpColor(t: number, hexLow: string, hexHigh: string): string {
   const c = Math.max(0, Math.min(1, t));
@@ -96,10 +80,13 @@ interface FeatureStats {
 }
 
 export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
+  year,
+  prevYear,
   mapData,
   districts,
   regions,
   neighborhoods,
+  parties,
   partiesMap,
   layer,
   onLayerChange,
@@ -110,6 +97,25 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
   onOpenRegion,
   onOpenNeighborhood,
 }) => {
+  const metricOptions = useMemo<{ key: MapMetricMode; label: string }[]>(() => {
+    const pChips: { key: MapMetricMode; label: string }[] = parties
+      .filter((p) => p.code !== 'BAGIMSIZ')
+      .slice(0, 7)
+      .map((p) => ({ key: `party:${p.code}` as MapMetricMode, label: `${p.code} %` }));
+    const base: { key: MapMetricMode; label: string }[] = [
+      { key: 'winner', label: 'Kazanan Parti' },
+      ...pChips,
+      { key: 'turnout', label: 'Katılım %' },
+      { key: 'invalidRate', label: 'Geçersiz %' },
+    ];
+    if (prevYear) {
+      const pShort = String(prevYear).slice(2);
+      const yShort = String(year).slice(2);
+      base.push({ key: 'ctpDelta', label: `CTP ${pShort}→${yShort}` });
+      base.push({ key: 'ubpDelta', label: `UBP ${pShort}→${yShort}` });
+    }
+    return base;
+  }, [parties, prevYear, year]);
   const [vbX, vbY, vbW, vbH] = mapData.viewBox;
   const [viewBox, setViewBox] = useState<[number, number, number, number]>([vbX, vbY, vbW, vbH]);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
@@ -240,7 +246,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
       );
 
       const shares: Record<string, number> = {};
-      const partyKeys = ['CTP', 'UBP', 'TDP', 'YDP', 'DP', 'HP', 'TAM PARTİ', 'BY', 'BAGIMSIZ'];
+      const partyKeys = parties.map((p) => p.code);
       for (const pk of partyKeys) {
         if (totalValidBallots > 0) {
           shares[pk] =
@@ -292,36 +298,19 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
       const op = Math.max(0.68, Math.min(0.98, 0.65 + st.marginPts / 42));
       return { fill: c, fillOpacity: op };
     }
-    if (metric === 'ctpShare') {
-      const v = st.shares['CTP'] ?? 0;
-      return { fill: lerpColor((v - 0.15) / 0.45, '#e8f5ee', '#156b3a'), fillOpacity: 0.95 };
-    }
-    if (metric === 'ubpShare') {
-      const v = st.shares['UBP'] ?? 0;
-      return { fill: lerpColor((v - 0.15) / 0.45, '#fdf0e2', '#c85a08'), fillOpacity: 0.95 };
-    }
-    if (metric === 'tdpShare') {
-      const v = st.shares['TDP'] ?? 0;
-      return { fill: lerpColor(v / 0.18, '#eaf0fe', '#1d4ed8'), fillOpacity: 0.95 };
-    }
-    if (metric === 'ydpShare') {
-      const v = st.shares['YDP'] ?? 0;
-      return { fill: lerpColor(v / 0.3, '#fdecec', '#991b1b'), fillOpacity: 0.95 };
-    }
-    if (metric === 'dpShare') {
-      const v = st.shares['DP'] ?? 0;
-      return { fill: lerpColor(v / 0.2, '#e6f7fa', '#0e7490'), fillOpacity: 0.95 };
-    }
-    if (metric === 'hpShare') {
-      const v = st.shares['HP'] ?? 0;
-      return { fill: lerpColor(v / 0.12, '#f3edfe', '#6d28d9'), fillOpacity: 0.95 };
+    if (metric.startsWith('party:')) {
+      const pcode = metric.slice(6);
+      const v = st.shares[pcode] ?? 0;
+      const pColor = partiesMap[pcode]?.color ?? '#2e8b57';
+      const ceil = pcode === 'CTP' || pcode === 'UBP' ? 0.55 : 0.25;
+      return { fill: lerpColor(v / ceil, '#f3f2ec', pColor), fillOpacity: 0.95 };
     }
     if (metric === 'turnout') {
-      return { fill: lerpColor((st.turnout - 0.55) / 0.3, '#e1f0f2', '#174e54'), fillOpacity: 0.95 };
+      return { fill: lerpColor((st.turnout - 0.5) / 0.35, '#e1f0f2', '#174e54'), fillOpacity: 0.95 };
     }
     if (metric === 'invalidRate') {
       return {
-        fill: lerpColor((st.invalidRate - 0.025) / 0.08, '#fef8e7', '#b45309'),
+        fill: lerpColor((st.invalidRate - 0.025) / 0.11, '#fef8e7', '#b45309'),
         fillOpacity: 0.95,
       };
     }
@@ -490,7 +479,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
 
       {/* Metric Chips */}
       <div className="chip-row" style={{ gap: '5px' }}>
-        {METRIC_LABELS.map((m) => (
+        {metricOptions.map((m) => (
           <button
             key={m.key}
             type="button"
@@ -671,10 +660,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
                               ? fmtPts(st.ctpDelta)
                               : metric === 'ubpDelta'
                                 ? fmtPts(st.ubpDelta)
-                                : fmtPct(
-                                    st.shares[metric.replace('Share', '').toUpperCase()],
-                                    1
-                                  )}
+                                : fmtPct(st.shares[metric.slice(6)], 1)}
                     </text>
                   )}
                 </g>
@@ -791,10 +777,14 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
             <div className="tabular" style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '0.83rem' }}>
               <span>Seçmen: <strong>{fmtInt(hoveredStats.registered)}</strong></span>
               <span>Katılım: <strong>{fmtPct(hoveredStats.turnout, 1)}</strong></span>
-              <span>CTP: <strong>{fmtPct(hoveredStats.shares['CTP'], 1)}</strong></span>
-              <span>UBP: <strong>{fmtPct(hoveredStats.shares['UBP'], 1)}</strong></span>
-              <span>TDP: <strong>{fmtPct(hoveredStats.shares['TDP'], 1)}</strong></span>
-              <span>YDP: <strong>{fmtPct(hoveredStats.shares['YDP'], 1)}</strong></span>
+              {parties
+                .filter((p) => p.code !== 'BAGIMSIZ')
+                .slice(0, 4)
+                .map((p) => (
+                  <span key={p.code}>
+                    {p.code}: <strong>{fmtPct(hoveredStats.shares[p.code], 1)}</strong>
+                  </span>
+                ))}
             </div>
           </div>
         ) : (
@@ -810,7 +800,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
 
       <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
         Harita Kaynağı: Kıbrıs Tapu ve Kadastro Dairesi (DLS, Ağustos 2024 İdari Sınırlar) ·
-        Seçim Verisi: KKTC YSK (2026)
+        Seçim Verisi: KKTC YSK ({year})
       </div>
     </>
   );
@@ -833,7 +823,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
             <div className="map-modal-header">
               <div>
                 <h2 style={{ fontSize: '1.22rem', fontWeight: 900, letterSpacing: '-0.02em' }}>
-                  Kuzey Kıbrıs İnteraktif Seçim Haritası
+                  Kuzey Kıbrıs İnteraktif Seçim Haritası ({year})
                 </h2>
                 <p style={{ fontSize: '0.85rem', color: 'var(--ink-secondary)' }}>
                   6 ilçe, 19 belediye bölgesi ve 251 köy/mahalle poligonu · Köy veya bölgeye

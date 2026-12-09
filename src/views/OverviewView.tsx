@@ -11,6 +11,17 @@ interface OverviewViewProps {
   onSelectPartyForCandidates: (partyCode: string) => void;
 }
 
+const TREND_CORE_PARTIES: { code: string; color: string; histKey: string }[] = [
+  { code: 'CTP', color: '#2E8B57', histKey: 'CTP' },
+  { code: 'UBP', color: '#E67E22', histKey: 'UBP' },
+  { code: 'DP', color: '#0891B2', histKey: 'DP' },
+  { code: 'TDP', color: '#2563EB', histKey: 'TDP' },
+  { code: 'HP', color: '#7C3AED', histKey: 'HP' },
+  { code: 'YDP', color: '#B91C1C', histKey: 'YDP' },
+  { code: 'TAM PARTİ', color: '#D97706', histKey: 'TAM PARTİ' },
+  { code: 'BY', color: '#BE185D', histKey: 'BY' },
+];
+
 export const OverviewView: React.FC<OverviewViewProps> = ({
   meta,
   partiesMap,
@@ -19,70 +30,101 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const [highlightedParty, setHighlightedParty] = useState<string | null>(null);
   const { election, parties, historicalMacro, trajectories } = meta;
 
-  const macro22 = historicalMacro.find((m) => m.year === 2022);
-  const turnoutDeltaPts = macro22 ? (election.turnout - macro22.turnout) * 100 : null;
-  const invalidDeltaPts = macro22 ? (election.invalidRate - macro22.invalidRate) * 100 : null;
+  const macroPrev = election.prevYear
+    ? historicalMacro.find((m) => m.year === election.prevYear)
+    : undefined;
+  const turnoutDeltaPts = macroPrev ? (election.turnout - macroPrev.turnout) * 100 : null;
+  const invalidDeltaPts = macroPrev ? (election.invalidRate - macroPrev.invalidRate) * 100 : null;
 
-  const ctp = partiesMap['CTP'];
-  const ubp = partiesMap['UBP'];
+  const rankedParties = useMemo(
+    () => [...parties].sort((a, b) => b.share2026 - a.share2026),
+    [parties]
+  );
+  const p1 = rankedParties[0];
+  const p2 = rankedParties[1];
+
   const maxShare = Math.max(...parties.map((p) => p.share2026), 0.42);
   const barScaleMax = Math.max(0.45, Math.ceil((maxShare + 0.04) * 20) / 20);
 
-  const trendSeries = useMemo<TrendSeriesItem[]>(
-    () =>
-      parties
-        .filter((p) => p.code !== 'BAGIMSIZ')
-        .map((p) => ({
-          code: p.code,
-          color: p.color,
-          values: p.history,
-        })),
-    [parties]
-  );
+  // Build 4-election national series from 2026/all-year macro histories present in parties + core
+  const trendSeries = useMemo<TrendSeriesItem[]>(() => {
+    const byCode = new Map<string, PartyMeta['history']>(
+      parties.map((p) => [p.code, p.history])
+    );
+    return TREND_CORE_PARTIES.filter((c) => byCode.has(c.code) || ['CTP', 'UBP', 'DP', 'TDP', 'HP', 'YDP'].includes(c.code)).map((c) => {
+      const h = byCode.get(c.code) ?? { '2013': null, '2018': null, '2022': null, '2026': null };
+      return {
+        code: c.code,
+        color: c.color,
+        values: h,
+      };
+    }).filter((s) => Object.values(s.values).some((v) => v !== null));
+  }, [parties]);
+
+  const prevLabel = election.prevYear ? `(${election.prevYear})` : '';
 
   return (
     <div>
       {/* KPI Strip */}
       <div className="kpi-strip">
         <div className="kpi-cell">
-          <div className="kpi-label">Kayıtlı Seçmen</div>
+          <div className="kpi-label">Kayıtlı Seçmen ({election.year})</div>
           <div className="kpi-value">{fmtInt(election.registeredVoters)}</div>
           <div className="kpi-delta">
-            {fmtInt(election.totalSandik)} sandık · 2022’ye göre +{fmtInt(election.registeredVoters - (macro22?.registered ?? 0))}
+            {fmtInt(election.totalSandik)} sandık
+            {macroPrev
+              ? ` · ${election.prevYear}’e göre +${fmtInt(election.registeredVoters - macroPrev.registered)}`
+              : ` · ${election.system}`}
           </div>
         </div>
         <div className="kpi-cell">
           <div className="kpi-label">Katılım Oranı</div>
           <div className="kpi-value">{fmtPct(election.turnout, 2)}</div>
-          <div className={`kpi-delta ${turnoutDeltaPts && turnoutDeltaPts >= 0 ? 'pos' : 'neg'}`}>
-            {fmtInt(election.votersCast)} seçmen · {fmtPts(turnoutDeltaPts)} (2022)
+          <div
+            className={`kpi-delta ${
+              turnoutDeltaPts !== null ? (turnoutDeltaPts >= 0 ? 'pos' : 'neg') : ''
+            }`}
+          >
+            {fmtInt(election.votersCast)} seçmen
+            {turnoutDeltaPts !== null ? ` · ${fmtPts(turnoutDeltaPts)} ${prevLabel}` : ''}
           </div>
         </div>
         <div className="kpi-cell">
           <div className="kpi-label">Geçersiz Pusula</div>
           <div className="kpi-value">{fmtPct(election.invalidRate, 2)}</div>
-          <div className="kpi-delta pos">
-            {fmtInt(election.invalidBallots)} pusula · {fmtPts(invalidDeltaPts)} (2022)
+          <div
+            className={`kpi-delta ${
+              invalidDeltaPts !== null ? (invalidDeltaPts <= 0 ? 'pos' : 'neg') : ''
+            }`}
+          >
+            {fmtInt(election.invalidBallots)} pusula
+            {invalidDeltaPts !== null ? ` · ${fmtPts(invalidDeltaPts)} ${prevLabel}` : ''}
           </div>
         </div>
-        <div className="kpi-cell" style={{ borderTopColor: ctp?.color }}>
-          <div className="kpi-label">1. Parti · CTP</div>
-          <div className="kpi-value" style={{ color: ctp?.color }}>
-            {fmtPct(ctp?.share2026, 2)}
+        {p1 && (
+          <div className="kpi-cell" style={{ borderTopColor: p1.color }}>
+            <div className="kpi-label">1. Parti · {p1.code}</div>
+            <div className="kpi-value" style={{ color: p1.color }}>
+              {fmtPct(p1.share2026, 2)}
+            </div>
+            <div className="kpi-delta">
+              {p1.seats2026} MV
+              {p1.delta22_26 !== null ? ` · ${fmtPts(p1.delta22_26)} ${prevLabel}` : ''}
+            </div>
           </div>
-          <div className="kpi-delta pos">
-            {ctp?.seats2026} MV · {fmtPts(ctp?.delta22_26)} (2022)
+        )}
+        {p2 && (
+          <div className="kpi-cell" style={{ borderTopColor: p2.color }}>
+            <div className="kpi-label">2. Parti · {p2.code}</div>
+            <div className="kpi-value" style={{ color: p2.color }}>
+              {fmtPct(p2.share2026, 2)}
+            </div>
+            <div className="kpi-delta">
+              {p2.seats2026} MV
+              {p2.delta22_26 !== null ? ` · ${fmtPts(p2.delta22_26)} ${prevLabel}` : ''}
+            </div>
           </div>
-        </div>
-        <div className="kpi-cell" style={{ borderTopColor: ubp?.color }}>
-          <div className="kpi-label">2. Parti · UBP</div>
-          <div className="kpi-value" style={{ color: ubp?.color }}>
-            {fmtPct(ubp?.share2026, 2)}
-          </div>
-          <div className="kpi-delta neg">
-            {ubp?.seats2026} MV · {fmtPts(ubp?.delta22_26)} (2022)
-          </div>
-        </div>
+        )}
       </div>
 
       {/* National Bars + Parliament Hemicycle */}
@@ -90,10 +132,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <div className="panel">
           <div className="panel-header">
             <div>
-              <h2 className="panel-title">Ülke Geneli Oy Dağılımı ve %5 Seçim Barajı</h2>
+              <h2 className="panel-title">
+                {election.year} Ülke Geneli Oy Dağılımı ve %5 Seçim Barajı
+              </h2>
               <p className="panel-subtitle">
-                7.631.614 geçerli oy · %5 baraj sınırı: {fmtInt(election.thresholdVotes)} oy. HP
-                %5,06 ile barajı geçse de ilçe d’Hondt bölmelerinde sandalye çıkaramadı.
+                {fmtInt(election.totalValidVotes)} geçerli oy · %5 baraj sınırı:{' '}
+                {fmtInt(election.thresholdVotes)} oy · {election.system}
               </p>
             </div>
           </div>
@@ -126,7 +170,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     {idx === 0 && (
                       <div
                         className="threshold-marker"
-                        style={{ left: `${thresholdLeftPct}%`, bottom: '-260px' }}
+                        style={{ left: `${thresholdLeftPct}%`, bottom: `${-(parties.length * 36)}px` }}
                       >
                         <span className="threshold-label">%5 Baraj</span>
                       </div>
@@ -173,7 +217,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <div className="panel">
           <div className="panel-header">
             <div>
-              <h2 className="panel-title">50 Sandalyeli Meclis Dağılımı</h2>
+              <h2 className="panel-title">{election.year} Meclis Dağılımı (50 Sandalye)</h2>
               <p className="panel-subtitle">
                 Üzerine gelerek partiyi vurgulayın, aday listesini açmak için tıklayın
               </p>
@@ -207,38 +251,53 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <div className="section-header">
           <h2 className="section-title">Seçim Sistemi Evrimi ve Geçersiz Pusula Etkisi</h2>
           <p className="section-deck">
-            Karma oydan saf mühür sistemine geçişin katılım ve geçersiz oy oranlarına yansıması
+            4 seçim boyunca sandık, katılım ve geçersiz oy değişimi (aktif yıl vurgulanmıştır)
           </p>
         </div>
         <div className="system-strip">
-          {historicalMacro.map((m) => (
-            <div key={m.year} className="system-step">
-              <div className="system-step-year">{m.year}</div>
-              <div className="system-step-sub">{m.system}</div>
-              <div className="system-kv">
-                <span>Sandık</span>
-                <strong>{fmtInt(m.sandik)}</strong>
+          {historicalMacro.map((m) => {
+            const isSelected = m.year === election.year;
+            return (
+              <div
+                key={m.year}
+                className="system-step"
+                style={
+                  isSelected
+                    ? {
+                        borderColor: 'var(--ink-primary)',
+                        borderTop: '4px solid var(--vox-yellow)',
+                        background: 'var(--bg-surface)',
+                      }
+                    : undefined
+                }
+              >
+                <div className="system-step-year">{m.year}</div>
+                <div className="system-step-sub">{m.system}</div>
+                <div className="system-kv">
+                  <span>Sandık</span>
+                  <strong>{fmtInt(m.sandik)}</strong>
+                </div>
+                <div className="system-kv">
+                  <span>Kayıtlı Seçmen</span>
+                  <strong>{fmtInt(m.registered)}</strong>
+                </div>
+                <div className="system-kv">
+                  <span>Katılım Oranı</span>
+                  <strong>{fmtPct(m.turnout, 2)}</strong>
+                </div>
+                <div className="system-kv">
+                  <span>Geçersiz Pusula</span>
+                  <strong
+                    style={{
+                      color: m.invalidRate > 0.09 ? 'var(--negative)' : 'var(--positive)',
+                    }}
+                  >
+                    {fmtPct(m.invalidRate, 2)} ({fmtInt(m.invalidBallots)})
+                  </strong>
+                </div>
               </div>
-              <div className="system-kv">
-                <span>Kayıtlı Seçmen</span>
-                <strong>{fmtInt(m.registered)}</strong>
-              </div>
-              <div className="system-kv">
-                <span>Katılım Oranı</span>
-                <strong>{fmtPct(m.turnout, 2)}</strong>
-              </div>
-              <div className="system-kv">
-                <span>Geçersiz Pusula</span>
-                <strong
-                  style={{
-                    color: m.invalidRate > 0.09 ? 'var(--negative)' : 'var(--positive)',
-                  }}
-                >
-                  {fmtPct(m.invalidRate, 2)} ({fmtInt(m.invalidBallots)})
-                </strong>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

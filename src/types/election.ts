@@ -1,3 +1,6 @@
+export type ElectionYear = 2013 | 2018 | 2022 | 2026;
+export const ELECTION_YEARS: ElectionYear[] = [2026, 2022, 2018, 2013];
+
 export type PartyCode =
   | 'CTP'
   | 'UBP'
@@ -7,6 +10,10 @@ export type PartyCode =
   | 'HP'
   | 'TAM PARTİ'
   | 'BY'
+  | 'BKP'
+  | 'TKP-YG'
+  | 'TKP'
+  | 'MDP'
   | 'BAGIMSIZ';
 
 export type DistrictName =
@@ -76,6 +83,7 @@ export interface DistrictData {
   seatsTotal: number;
   seatsByParty: Record<string, number>;
   dhondt: DhondtRow[];
+  seatNote?: string;
   sandikCount: number;
   mahalleCount: number;
   regionCount: number;
@@ -105,9 +113,13 @@ export interface TrajectorySummary {
 
 export interface ElectionMeta {
   election: {
+    year: ElectionYear;
+    prevYear: ElectionYear | null;
     title: string;
     shortTitle: string;
     date: string;
+    system: string;
+    hasKarma: boolean;
     thresholdPct: number;
     thresholdVotes: number;
     totalSeats: number;
@@ -229,6 +241,7 @@ export interface CandidateData {
   rankDelta: number;
   elected: boolean;
   muhur: number;
+  karma?: number;
   tercih: number;
   toplam: number;
   tercihRate: number;

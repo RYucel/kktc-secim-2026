@@ -3,6 +3,7 @@ import type {
   CandidateData,
   CyprusMapData,
   ElectionMeta,
+  ElectionYear,
   NeighborhoodData,
   RegionData,
 } from '../types/election';
@@ -78,30 +79,39 @@ function loadCached<T>(relPath: string): Promise<CacheEntry<T>> {
   return p;
 }
 
-export async function loadMeta(): Promise<CacheEntry<ElectionMeta>> {
-  return loadCached<ElectionMeta>('data/meta.json');
+export async function loadMeta(year: ElectionYear = 2026): Promise<CacheEntry<ElectionMeta>> {
+  return loadCached<ElectionMeta>(`data/years/${year}/meta.json`);
 }
 
-export async function loadRegions(): Promise<CacheEntry<RegionData[]>> {
-  return loadCached<RegionData[]>('data/regions.json');
+export async function loadRegions(year: ElectionYear = 2026): Promise<CacheEntry<RegionData[]>> {
+  return loadCached<RegionData[]>(`data/years/${year}/regions.json`);
 }
 
-export async function loadNeighborhoods(): Promise<CacheEntry<NeighborhoodData[]>> {
-  return loadCached<NeighborhoodData[]>('data/neighborhoods.json');
+export async function loadNeighborhoods(
+  year: ElectionYear = 2026
+): Promise<CacheEntry<NeighborhoodData[]>> {
+  return loadCached<NeighborhoodData[]>(`data/years/${year}/neighborhoods.json`);
 }
 
-export async function loadBallotBoxes(): Promise<CacheEntry<BallotBoxData[]>> {
-  return loadCached<BallotBoxData[]>('data/ballot_boxes.json');
+export async function loadBallotBoxes(
+  year: ElectionYear = 2026
+): Promise<CacheEntry<BallotBoxData[]>> {
+  return loadCached<BallotBoxData[]>(`data/years/${year}/ballot_boxes.json`);
 }
 
-export async function loadCandidates(): Promise<CacheEntry<CandidateData[]>> {
-  return loadCached<CandidateData[]>('data/candidates.json');
+export async function loadCandidates(
+  year: ElectionYear = 2026
+): Promise<CacheEntry<CandidateData[]>> {
+  return loadCached<CandidateData[]>(`data/years/${year}/candidates.json`);
 }
 
 export async function loadPartyCandidateMahalle(
+  year: ElectionYear,
   partySlug: string
 ): Promise<CacheEntry<Record<string, [number, number][]>>> {
-  return loadCached<Record<string, [number, number][]>>(`data/cand_mahalle/${partySlug}.json`);
+  return loadCached<Record<string, [number, number][]>>(
+    `data/years/${year}/cand_mahalle/${partySlug}.json`
+  );
 }
 
 export async function loadCyprusMap(): Promise<CacheEntry<CyprusMapData>> {

@@ -5,12 +5,14 @@ import type {
   CandidateData,
   DistrictName,
   ElectionMeta,
+  ElectionYear,
   NeighborhoodData,
   PartyMeta,
   RegionData,
 } from '../types/election';
 
 interface CompareViewProps {
+  selectedYear: ElectionYear;
   meta: ElectionMeta;
   partiesMap: Record<string, PartyMeta>;
   regions: RegionData[];
@@ -38,16 +40,16 @@ type ScatterMetric =
   | 'ubpDelta';
 
 const SCATTER_METRICS: { key: ScatterMetric; label: string; isPct: boolean; isPts?: boolean }[] = [
-  { key: 'turnout2026', label: '2026 Katılım Oranı (%)', isPct: true },
-  { key: 'invalidRate2026', label: '2026 Geçersiz Pusula (%)', isPct: true },
-  { key: 'ctp26', label: 'CTP 2026 Oy Oranı (%)', isPct: true },
-  { key: 'ubp26', label: 'UBP 2026 Oy Oranı (%)', isPct: true },
-  { key: 'tdp26', label: 'TDP 2026 Oy Oranı (%)', isPct: true },
-  { key: 'ydp26', label: 'YDP 2026 Oy Oranı (%)', isPct: true },
-  { key: 'dp26', label: 'DP 2026 Oy Oranı (%)', isPct: true },
-  { key: 'hp26', label: 'HP 2026 Oy Oranı (%)', isPct: true },
-  { key: 'ctpDelta', label: 'CTP 2022→2026 Değişim (puan)', isPct: false, isPts: true },
-  { key: 'ubpDelta', label: 'UBP 2022→2026 Değişim (puan)', isPct: false, isPts: true },
+  { key: 'turnout2026', label: 'Katılım Oranı (%)', isPct: true },
+  { key: 'invalidRate2026', label: 'Geçersiz Pusula (%)', isPct: true },
+  { key: 'ctp26', label: 'CTP Oy Oranı (%)', isPct: true },
+  { key: 'ubp26', label: 'UBP Oy Oranı (%)', isPct: true },
+  { key: 'tdp26', label: 'TDP Oy Oranı (%)', isPct: true },
+  { key: 'ydp26', label: 'YDP Oy Oranı (%)', isPct: true },
+  { key: 'dp26', label: 'DP Oy Oranı (%)', isPct: true },
+  { key: 'hp26', label: 'HP Oy Oranı (%)', isPct: true },
+  { key: 'ctpDelta', label: 'CTP Önceki Seçime Göre (puan)', isPct: false, isPts: true },
+  { key: 'ubpDelta', label: 'UBP Önceki Seçime Göre (puan)', isPct: false, isPts: true },
   { key: 'registered2026', label: 'Kayıtlı Seçmen Sayısı', isPct: false },
 ];
 
@@ -88,6 +90,7 @@ function getScatterVal(m: NeighborhoodData, k: ScatterMetric): number | null {
 }
 
 export const CompareView: React.FC<CompareViewProps> = ({
+  selectedYear,
   meta,
   partiesMap,
   regions,
@@ -259,7 +262,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
             aria-pressed={mode === 'scatter'}
             onClick={() => setMode('scatter')}
           >
-            Dağılım Keşfi (238 Mahalle)
+            Dağılım Keşfi ({neighborhoods.length} Mahalle)
           </button>
         </div>
       </div>
@@ -630,7 +633,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 value={scatterDistrict}
                 onChange={(e) => setScatterDistrict(e.target.value)}
               >
-                <option value="Tümü">Tüm İlçeler (238)</option>
+                <option value="Tümü">Tüm İlçeler ({neighborhoods.length})</option>
                 {DISTRICT_ORDER.map((d) => (
                   <option key={d} value={d}>{d}</option>
                 ))}
@@ -650,7 +653,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                   {SCATTER_METRICS.find((m) => m.key === yMetric)?.label}
                 </h2>
                 <p className="panel-subtitle">
-                  Nokta renkleri 2026 mahalle 1. partisini gösterir. İncelemek için noktaya tıklayın.
+                  Nokta renkleri {selectedYear} mahalle 1. partisini gösterir. İncelemek için noktaya tıklayın.
                 </p>
               </div>
             </div>

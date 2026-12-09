@@ -4,6 +4,7 @@ import { loadBallotBoxes } from '../lib/dataClient';
 import { fmtInt, fmtPct, fmtPts } from '../lib/format';
 import type {
   BallotBoxData,
+  ElectionYear,
   NeighborhoodData,
   PartyMeta,
   RegionData,
@@ -11,6 +12,7 @@ import type {
 import { PartyBadge } from './PartyBadge';
 
 interface RegionDetailDrawerProps {
+  selectedYear: ElectionYear;
   neighborhood: NeighborhoodData | null;
   region: RegionData | null;
   parties: PartyMeta[];
@@ -21,6 +23,7 @@ interface RegionDetailDrawerProps {
 const YEARS: ('2013' | '2018' | '2022' | '2026')[] = ['2013', '2018', '2022', '2026'];
 
 export const RegionDetailDrawer: React.FC<RegionDetailDrawerProps> = ({
+  selectedYear,
   neighborhood,
   region,
   parties,
@@ -40,10 +43,14 @@ export const RegionDetailDrawer: React.FC<RegionDetailDrawerProps> = ({
   }, [neighborhood, region, onClose]);
 
   useEffect(() => {
+    setBallotBoxes(null);
+  }, [selectedYear]);
+
+  useEffect(() => {
     if (!neighborhood && !region) return;
     let active = true;
     setLoadingBoxes(true);
-    loadBallotBoxes()
+    loadBallotBoxes(selectedYear)
       .then((res) => {
         if (active) setBallotBoxes(res.data);
       })
@@ -53,7 +60,7 @@ export const RegionDetailDrawer: React.FC<RegionDetailDrawerProps> = ({
     return () => {
       active = false;
     };
-  }, [neighborhood?.id, region?.id]);
+  }, [neighborhood?.id, region?.id, selectedYear]);
 
   const filteredBoxes = useMemo(() => {
     if (!ballotBoxes) return [];
@@ -148,8 +155,8 @@ export const RegionDetailDrawer: React.FC<RegionDetailDrawerProps> = ({
         <div className="panel" style={{ marginBottom: '16px' }}>
           <div className="panel-header" style={{ marginBottom: '10px' }}>
             <div>
-              <h3 className="panel-title">2026 Parti Dağılımı</h3>
-              <p className="panel-subtitle">Tüm partilerin oy oranları ve 2022’ye göre değişim</p>
+              <h3 className="panel-title">{selectedYear} Parti Dağılımı</h3>
+              <p className="panel-subtitle">Tüm partilerin oy oranları ve önceki seçime göre değişim</p>
             </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -255,8 +262,8 @@ export const RegionDetailDrawer: React.FC<RegionDetailDrawerProps> = ({
         <div className="panel">
           <div className="panel-header" style={{ marginBottom: '10px' }}>
             <div>
-              <h3 className="panel-title">Sandık Detayları ({filteredBoxes.length} Sandık)</h3>
-              <p className="panel-subtitle">2026 sandık bazında katılım, kazanan parti ve farklar</p>
+              <h3 className="panel-title">{selectedYear} Sandık Detayları ({filteredBoxes.length} Sandık)</h3>
+              <p className="panel-subtitle">{selectedYear} sandık bazında katılım, kazanan parti ve farklar</p>
             </div>
           </div>
           {loadingBoxes ? (

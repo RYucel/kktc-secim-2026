@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   BarChart3,
+  Calendar,
   Database,
   ExternalLink,
   GitCompareArrows,
@@ -9,41 +10,113 @@ import {
   Users,
 } from 'lucide-react';
 import { GITHUB_BRANCH, GITHUB_RAW_BASE, GITHUB_REPO, type DataSourceMode } from '../lib/dataClient';
-import type { TabKey } from '../types/election';
+import { fmtInt } from '../lib/format';
+import { ELECTION_YEARS, type ElectionMeta, type ElectionYear, type TabKey } from '../types/election';
 
 interface MastheadProps {
   activeTab: TabKey;
   onTabChange: (tab: TabKey) => void;
+  selectedYear: ElectionYear;
+  onYearChange: (year: ElectionYear) => void;
+  meta: ElectionMeta | null;
+  candidateCount: number;
+  neighborhoodCount: number;
+  loadingYear: boolean;
   dataSource: DataSourceMode;
 }
 
-const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-  { key: 'overview', label: 'Genel Bakış', icon: <BarChart3 size={16} /> },
-  { key: 'districts', label: 'İlçeler & Meclis', icon: <MapIcon size={16} /> },
-  { key: 'regions', label: 'Bölge, Mahalle & Sandık', icon: <Layers size={16} /> },
-  { key: 'candidates', label: 'Aday Analizi (407)', icon: <Users size={16} /> },
-  { key: 'compare', label: 'Karşılaştırma Stüdyosu', icon: <GitCompareArrows size={16} /> },
-];
-
-export const Masthead: React.FC<MastheadProps> = ({ activeTab, onTabChange, dataSource }) => {
+export const Masthead: React.FC<MastheadProps> = ({
+  activeTab,
+  onTabChange,
+  selectedYear,
+  onYearChange,
+  meta,
+  candidateCount,
+  neighborhoodCount,
+  loadingYear,
+  dataSource,
+}) => {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const repoUrl = `https://github.com/${GITHUB_REPO}`;
+  const el = meta?.election;
+
+  const tabs: { key: TabKey; label: string; icon: React.ReactNode }[] = [
+    { key: 'overview', label: 'Genel Bakış', icon: <BarChart3 size={16} /> },
+    { key: 'districts', label: 'İlçeler & Meclis', icon: <MapIcon size={16} /> },
+    { key: 'regions', label: 'Bölge, Mahalle & Sandık', icon: <Layers size={16} /> },
+    {
+      key: 'candidates',
+      label: candidateCount > 0 ? `Aday Analizi (${candidateCount})` : 'Aday Analizi',
+      icon: <Users size={16} />,
+    },
+    { key: 'compare', label: 'Karşılaştırma Stüdyosu', icon: <GitCompareArrows size={16} /> },
+  ];
 
   return (
     <header className="masthead">
       <div className="container masthead-top">
         <div className="masthead-brand">
           <div className="vox-kicker-row">
-            <span className="vox-date-mark">6 ARALIK 2026</span>
+            <span className="vox-date-mark">
+              {(el?.date ?? `${selectedYear}`).toLocaleUpperCase('tr-TR')}
+            </span>
             <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--ink-secondary)' }}>
-              KKTC Milletvekilliği Erken Genel Seçimi · 2013–2026 Karşılaştırmalı Veri Panosu
+              {el?.system ?? 'KKTC Milletvekilliği Seçimi'} · 2013–2026 Arşivi
             </span>
           </div>
           <h1 className="masthead-title">KKTC Seçim Sonuçları Analiz Panosu</h1>
           <p className="masthead-deck">
-            998 sandık, 238 mahalle/köy, 19 belediye bölgesi ve 407 milletvekili adayı için resmi YSK
-            verilerinden derlenen interaktif seçim ve tercih oyu inceleme aracı.
+            {el ? fmtInt(el.totalSandik) : '—'} sandık, {neighborhoodCount || '—'} mahalle/köy, 19
+            belediye bölgesi ve {candidateCount || '—'} milletvekili adayı için resmi YSK
+            verilerinden derlenen interaktif seçim inceleme aracı.
           </p>
+
+          {/* Election Year Switcher */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '8px',
+              marginTop: '12px',
+            }}
+          >
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                color: 'var(--ink-muted)',
+              }}
+            >
+              <Calendar size={14} />
+              Seçim Yılı:
+            </span>
+            <div className="segmented" role="group" aria-label="Seçim yılı seçici">
+              {ELECTION_YEARS.map((yr) => (
+                <button
+                  key={yr}
+                  type="button"
+                  aria-pressed={selectedYear === yr}
+                  onClick={() => onYearChange(yr)}
+                  style={
+                    selectedYear === yr
+                      ? { background: 'var(--vox-yellow)', color: 'var(--ink-primary)' }
+                      : undefined
+                  }
+                >
+                  {yr}
+                </button>
+              ))}
+            </div>
+            {loadingYear && (
+              <span style={{ fontSize: '0.8rem', color: 'var(--vox-teal)', fontWeight: 700 }}>
+                {selectedYear} yükleniyor...
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="masthead-actions">
@@ -62,32 +135,45 @@ export const Masthead: React.FC<MastheadProps> = ({ activeTab, onTabChange, data
           {popoverOpen && (
             <div className="source-popover" role="dialog" aria-label="Veri Kaynağı Bilgisi">
               <p>
-                Tüm JSON veri setleri ve resmi YSK parti logoları{' '}
-                <strong>{GITHUB_REPO}</strong> ({GITHUB_BRANCH}) deposundan dinamik olarak çekilir.
+                2013, 2018, 2022 ve 2026 seçim JSON veri setleri ile parti logoları{' '}
+                <strong>{GITHUB_REPO}</strong> ({GITHUB_BRANCH}) deposundan dinamik olarak
+                çekilir.
               </p>
               <div className="source-popover-links">
                 <a href={repoUrl} target="_blank" rel="noreferrer">
                   <span>GitHub Deposu</span>
                   <ExternalLink size={12} />
                 </a>
-                <a href={`${GITHUB_RAW_BASE}/data/meta.json`} target="_blank" rel="noreferrer">
-                  <span>data/meta.json</span>
-                  <ExternalLink size={12} />
-                </a>
-                <a href={`${GITHUB_RAW_BASE}/data/candidates.json`} target="_blank" rel="noreferrer">
-                  <span>data/candidates.json</span>
-                  <ExternalLink size={12} />
-                </a>
                 <a
-                  href={`${GITHUB_RAW_BASE}/data/neighborhoods.json`}
+                  href={`${GITHUB_RAW_BASE}/data/years/${selectedYear}/meta.json`}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <span>data/neighborhoods.json</span>
+                  <span>data/years/{selectedYear}/meta.json</span>
                   <ExternalLink size={12} />
                 </a>
-                <a href={`${GITHUB_RAW_BASE}/data/regions.json`} target="_blank" rel="noreferrer">
-                  <span>data/regions.json</span>
+                <a
+                  href={`${GITHUB_RAW_BASE}/data/years/${selectedYear}/candidates.json`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span>data/years/{selectedYear}/candidates.json</span>
+                  <ExternalLink size={12} />
+                </a>
+                <a
+                  href={`${GITHUB_RAW_BASE}/data/years/${selectedYear}/neighborhoods.json`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span>data/years/{selectedYear}/neighborhoods.json</span>
+                  <ExternalLink size={12} />
+                </a>
+                <a
+                  href={`${GITHUB_RAW_BASE}/data/cyprus_map.json`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span>data/cyprus_map.json</span>
                   <ExternalLink size={12} />
                 </a>
               </div>
@@ -98,7 +184,7 @@ export const Masthead: React.FC<MastheadProps> = ({ activeTab, onTabChange, data
 
       <nav className="nav-bar" aria-label="Ana analiz sekmeleri">
         <div className="container nav-tabs" role="tablist">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.key}
               type="button"
