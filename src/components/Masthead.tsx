@@ -7,6 +7,7 @@ import {
   GitCompareArrows,
   Layers,
   Map as MapIcon,
+  Table2,
   Users,
 } from 'lucide-react';
 import { GITHUB_BRANCH, GITHUB_RAW_BASE, GITHUB_REPO, type DataSourceMode } from '../lib/dataClient';
@@ -49,6 +50,7 @@ export const Masthead: React.FC<MastheadProps> = ({
       label: candidateCount > 0 ? `Aday Analizi (${candidateCount})` : 'Aday Analizi',
       icon: <Users size={16} />,
     },
+    { key: 'matrix', label: 'Vekil İlçe Matrisi', icon: <Table2 size={16} /> },
     { key: 'compare', label: 'Karşılaştırma Stüdyosu', icon: <GitCompareArrows size={16} /> },
   ];
 

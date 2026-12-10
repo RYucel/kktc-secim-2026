@@ -255,7 +255,7 @@ export interface CandidateData {
   topNeighborhoods: CandidateNeighborhoodItem[];
 }
 
-export type TabKey = 'overview' | 'districts' | 'regions' | 'candidates' | 'compare';
+export type TabKey = 'overview' | 'districts' | 'regions' | 'candidates' | 'matrix' | 'compare';
 
 export interface MapDistrictShape {
   name: DistrictName;

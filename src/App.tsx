@@ -23,6 +23,7 @@ import type {
 } from './types/election';
 import { CandidatesView } from './views/CandidatesView';
 import { CompareView } from './views/CompareView';
+import { DistrictMatrixView } from './views/DistrictMatrixView';
 import { DistrictsView } from './views/DistrictsView';
 import { OverviewView } from './views/OverviewView';
 import { RegionsView } from './views/RegionsView';
@@ -221,6 +222,15 @@ export const App: React.FC = () => {
                   partiesMap={partiesMap}
                   partyFilter={candPartyFilter}
                   onPartyFilterChange={setCandPartyFilter}
+                  onOpenCandidate={setSelectedCandidate}
+                />
+              )}
+              {activeTab === 'matrix' && (
+                <DistrictMatrixView
+                  selectedYear={selectedYear}
+                  meta={meta}
+                  candidates={candidates}
+                  partiesMap={partiesMap}
                   onOpenCandidate={setSelectedCandidate}
                 />
               )}

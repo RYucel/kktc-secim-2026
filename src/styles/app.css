@@ -1112,3 +1112,56 @@
     min-width: 100%;
   }
 }
+
+/* District Matrix Tab */
+.matrix-denom-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-left: 4px solid var(--vox-teal);
+  border-radius: var(--radius-md);
+  font-size: 0.83rem;
+}
+
+.matrix-denom-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--ink-secondary);
+  font-size: 0.8rem;
+}
+
+.matrix-table td.matrix-cell {
+  white-space: nowrap;
+  padding: 8px 10px;
+}
+
+.matrix-cell-main {
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
+.matrix-cell-sub {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  line-height: 1.2;
+}
+
+@media (max-width: 640px) {
+  .matrix-table {
+    font-size: 0.78rem;
+  }
+  .matrix-table th,
+  .matrix-table td.matrix-cell {
+    padding: 6px 7px;
+  }
+  .matrix-cell-main {
+    font-size: 0.8rem;
+  }
+}
