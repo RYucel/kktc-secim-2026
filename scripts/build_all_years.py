@@ -529,6 +529,18 @@ def main() -> None:
         },
     ]
 
+    region_share_history: dict[tuple[int, str, str], float] = {}
+    national_party_history: dict[str, dict[str, float | None]] = {}
+    for pcode, pcat in ALL_PARTIES_CATALOG.items():
+        if pcode == "BAGIMSIZ":
+            continue
+        hcol = pcat["histCol"]
+        hdict: dict[str, float | None] = {}
+        for hy in ["2013", "2018", "2022", "2026"]:
+            cname = f"{hcol}_Oran_{hy}"
+            hdict[hy] = safe_num(nat_row[cname]) if cname in nat_row.index else None
+        national_party_history[pcode] = hdict
+
     for cfg in YEAR_CONFIGS:
         yr = cfg["year"]
         yr_str = str(yr)
@@ -656,23 +668,27 @@ def main() -> None:
             for rp, cd, br, nm in zip(df_cand["rawParty"], df_cand["candDistrict"], df_cand["ballotRank"], df_cand["aday_adi"])
         ]
 
-        # Candidate aggregations
-        by_dist_df = df_cand.groupby(["candId", "Bolge"], as_index=False)[["tercih", "toplam"]].sum()
+        # Candidate aggregations: strictly use `tercih` for party candidates and `toplam` for independents
+        df_cand["personalVote"] = df_cand["toplam"].where(
+            df_cand["partyCode"] == "BAGIMSIZ", df_cand["tercih"]
+        )
+
+        by_dist_df = df_cand.groupby(["candId", "Bolge"], as_index=False)["personalVote"].sum()
         cand_by_dist: dict[str, dict[str, int]] = {}
         for _, r in by_dist_df.iterrows():
-            val = int(r["tercih"]) if int(r["tercih"]) > 0 else int(r["toplam"])
-            cand_by_dist.setdefault(r.candId, {})[r.Bolge] = val
+            cand_by_dist.setdefault(r.candId, {})[r.Bolge] = int(r["personalVote"])
 
-        by_reg_df = df_cand.groupby(["candId", "regionId"], as_index=False)[["tercih", "toplam"]].sum()
+        by_reg_df = df_cand.groupby(["candId", "regionId"], as_index=False)["personalVote"].sum()
         cand_by_reg: dict[str, dict[str, int]] = {}
         for _, r in by_reg_df.iterrows():
-            val = int(r["tercih"]) if int(r["tercih"]) > 0 else int(r["toplam"])
-            cand_by_reg.setdefault(r.candId, {})[r.regionId] = val
+            val = int(r["personalVote"])
+            if val > 0:
+                cand_by_reg.setdefault(r.candId, {})[r.regionId] = val
 
-        by_mah_df = df_cand.groupby(["candId", "mahalleId"], as_index=False)[["tercih", "toplam"]].sum()
+        by_mah_df = df_cand.groupby(["candId", "mahalleId"], as_index=False)["personalVote"].sum()
         cand_by_mah: dict[str, list[tuple[int, int]]] = {}
         for _, r in by_mah_df.iterrows():
-            val = int(r["tercih"]) if int(r["tercih"]) > 0 else int(r["toplam"])
+            val = int(r["personalVote"])
             if val > 0:
                 cand_by_mah.setdefault(r.candId, []).append((int(r.mahalleId), val))
 
@@ -709,12 +725,24 @@ def main() -> None:
             dist_map = {d: cand_by_dist.get(cid, {}).get(d, 0) for d in DISTRICT_ORDER}
             if yr == 2013 and dist == "Güzelyurt":
                 # In 2013 Güzelyurt+Lefke was one constituency
-                home_tercih = dist_map.get("Güzelyurt", 0) + dist_map.get("Lefke", 0)
+                home_votes = dist_map.get("Güzelyurt", 0) + dist_map.get("Lefke", 0)
             else:
-                home_tercih = dist_map.get(dist, 0)
-            home_share = round(home_tercih / tercih, 6) if tercih > 0 else (1.0 if is_bag else 0.0)
+                home_votes = dist_map.get(dist, 0)
+            personal_denom = toplam if is_bag else tercih
+            home_share = round(home_votes / personal_denom, 6) if personal_denom > 0 else (1.0 if is_bag else 0.0)
 
             mah_list = sorted(cand_by_mah.get(cid, []), key=lambda x: (-x[1], x[0]))
+            # Strict invariant assertions: district, region, and mahalle breakdowns must sum to exact personal_denom
+            assert sum(dist_map.values()) == personal_denom, (
+                f"{yr} {name}: dist sum {sum(dist_map.values())} != {personal_denom}"
+            )
+            assert sum(cand_by_reg.get(cid, {}).values()) == personal_denom, (
+                f"{yr} {name}: reg sum {sum(cand_by_reg.get(cid, {}).values())} != {personal_denom}"
+            )
+            assert sum(v for _, v in mah_list) == personal_denom, (
+                f"{yr} {name}: mah sum {sum(v for _, v in mah_list)} != {personal_denom}"
+            )
+
             slug = ALL_PARTIES_CATALOG[pcode]["slug"]
             cand_mahalle_by_party[slug][cid] = [[mid, val] for mid, val in mah_list]
 
@@ -735,6 +763,7 @@ def main() -> None:
 
             ballot_rank = int(r.ballotRank)
             pref_rank = int(r.prefRank)
+            toplam_rank = int(r.toplamRank)
             candidates_out.append(
                 {
                     "id": cid,
@@ -744,7 +773,8 @@ def main() -> None:
                     "district": dist,
                     "ballotRank": ballot_rank,
                     "prefRank": pref_rank,
-                    "rankDelta": ballot_rank - pref_rank if (not is_bag and yr != 2013) else 0,
+                    "toplamRank": toplam_rank,
+                    "rankDelta": ballot_rank - pref_rank if not is_bag else 0,
                     "elected": elected,
                     "muhur": muhur,
                     "karma": karma,
@@ -877,12 +907,11 @@ def main() -> None:
             districts_out.append(d_obj)
 
         # Build Regions (19)
-        reg_cand_df = df_cand.groupby(["regionId", "candId"], as_index=False)[["tercih", "toplam"]].sum()
+        reg_cand_df = df_cand.groupby(["regionId", "candId"], as_index=False)["personalVote"].sum()
         reg_top_cands: dict[str, list[dict[str, Any]]] = {}
         for rid, grp in reg_cand_df.groupby("regionId"):
-            col_rank = "tercih" if grp["tercih"].sum() > 0 else "toplam"
-            top = grp[grp[col_rank] > 0].sort_values(col_rank, ascending=False).head(12)
-            reg_top_cands[rid] = [{"candId": row.candId, "tercih": int(row[col_rank])} for _, row in top.iterrows()]
+            top = grp[grp["personalVote"] > 0].sort_values("personalVote", ascending=False).head(12)
+            reg_top_cands[rid] = [{"candId": row.candId, "tercih": int(row["personalVote"])} for _, row in top.iterrows()]
 
         regions_out = []
         for (ilce, bel_name), rid in sorted(region_id_map.items(), key=lambda x: (DISTRICT_ORDER.index(x[0][0]), x[0][1])):
@@ -899,10 +928,15 @@ def main() -> None:
                 mcol = cfg["csvMuhurCols"].get(p)
                 v = safe_int(sub[vcol].sum()) if vcol in sub.columns else 0
                 m = safe_int(sub[mcol].sum()) if (mcol and mcol in sub.columns) else 0
+                sh_r = round(v / tot_v, 6) if tot_v > 0 else 0.0
+                region_share_history[(yr, rid, p)] = sh_r
+                prev_sh_r = region_share_history.get((cfg["prevYear"], rid, p)) if cfg["prevYear"] else None
+                delta_prev_r = round((sh_r - prev_sh_r) * 100, 2) if prev_sh_r is not None else None
                 p_data[p] = {
                     "votes": v,
                     "muhur": m,
-                    "share": round(v / tot_v, 6) if tot_v > 0 else 0.0,
+                    "share": sh_r,
+                    "deltaPrev": delta_prev_r,
                 }
             ranked = sorted(p_data.items(), key=lambda x: -x[1]["share"])
             winner_r, w_obj = ranked[0]
@@ -1083,6 +1117,7 @@ def main() -> None:
                 "sourceLabel": "YSK Resmi Kesin Seçim Sonuçları (2013–2026)",
             },
             "parties": parties_out,
+            "nationalPartyHistory": national_party_history,
             "historicalMacro": historical_macro,
             "districts": districts_out,
             "trajectories": trajectories_out,

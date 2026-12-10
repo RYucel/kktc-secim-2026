@@ -91,7 +91,9 @@ export const RegionDetailDrawer: React.FC<RegionDetailDrawerProps> = ({
       const share = neighborhood
         ? neighborhood.shares2026[p.code] ?? 0
         : region!.parties[p.code]?.share ?? 0;
-      const delta = neighborhood ? neighborhood.deltas22_26[p.code] ?? null : null;
+      const delta = neighborhood
+        ? neighborhood.deltas22_26[p.code] ?? null
+        : region!.parties[p.code]?.deltaPrev ?? null;
       return { meta: p, share, delta };
     })
     .sort((a, b) => b.share - a.share);

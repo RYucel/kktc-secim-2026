@@ -6,7 +6,7 @@ import {
 } from '../components/CyprusElectionMap';
 import { HistoricalTrendChart, type TrendSeriesItem } from '../components/HistoricalTrendChart';
 import { PartyBadge } from '../components/PartyBadge';
-import { fmtInt, fmtPct, fmtPts } from '../lib/format';
+import { ALL_PARTY_DEFAULTS, fmtInt, fmtPct, fmtPts } from '../lib/format';
 import type {
   CandidateData,
   CyprusMapData,
@@ -61,10 +61,10 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
     const core = ['CTP', 'UBP', 'DP', 'TDP', 'HP', 'YDP', 'TAM PARTİ', 'BY'];
     const present = new Set([...parties.map((p) => p.code), ...core]);
     return [...present]
-      .filter((code) => code !== 'BAGIMSIZ' && partiesMap[code])
+      .filter((code) => code !== 'BAGIMSIZ' && (partiesMap[code] || ALL_PARTY_DEFAULTS[code]))
       .map((code) => ({
         code,
-        color: partiesMap[code].color,
+        color: partiesMap[code]?.color ?? ALL_PARTY_DEFAULTS[code].color,
         values: {
           '2013': activeDistrict.history['2013']?.shares[code] ?? null,
           '2018': activeDistrict.history['2018']?.shares[code] ?? null,

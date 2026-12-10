@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { PartyBadge } from '../components/PartyBadge';
 import { fmtInt, fmtPct, fmtPts, normalizeTr } from '../lib/format';
 import type {
@@ -30,28 +30,9 @@ type ScatterMetric =
   | 'turnout2026'
   | 'invalidRate2026'
   | 'registered2026'
-  | 'ctp26'
-  | 'ubp26'
-  | 'tdp26'
-  | 'ydp26'
-  | 'dp26'
-  | 'hp26'
   | 'ctpDelta'
-  | 'ubpDelta';
-
-const SCATTER_METRICS: { key: ScatterMetric; label: string; isPct: boolean; isPts?: boolean }[] = [
-  { key: 'turnout2026', label: 'Katılım Oranı (%)', isPct: true },
-  { key: 'invalidRate2026', label: 'Geçersiz Pusula (%)', isPct: true },
-  { key: 'ctp26', label: 'CTP Oy Oranı (%)', isPct: true },
-  { key: 'ubp26', label: 'UBP Oy Oranı (%)', isPct: true },
-  { key: 'tdp26', label: 'TDP Oy Oranı (%)', isPct: true },
-  { key: 'ydp26', label: 'YDP Oy Oranı (%)', isPct: true },
-  { key: 'dp26', label: 'DP Oy Oranı (%)', isPct: true },
-  { key: 'hp26', label: 'HP Oy Oranı (%)', isPct: true },
-  { key: 'ctpDelta', label: 'CTP Önceki Seçime Göre (puan)', isPct: false, isPts: true },
-  { key: 'ubpDelta', label: 'UBP Önceki Seçime Göre (puan)', isPct: false, isPts: true },
-  { key: 'registered2026', label: 'Kayıtlı Seçmen Sayısı', isPct: false },
-];
+  | 'ubpDelta'
+  | `party:${string}`;
 
 const DISTRICT_ORDER: DistrictName[] = [
   'Lefkoşa',
@@ -63,6 +44,10 @@ const DISTRICT_ORDER: DistrictName[] = [
 ];
 
 function getScatterVal(m: NeighborhoodData, k: ScatterMetric): number | null {
+  if (k.startsWith('party:')) {
+    const pcode = k.slice(6);
+    return (m.shares2026[pcode] ?? 0) * 100;
+  }
   switch (k) {
     case 'turnout2026':
       return m.turnout2026 * 100;
@@ -70,22 +55,12 @@ function getScatterVal(m: NeighborhoodData, k: ScatterMetric): number | null {
       return m.invalidRate2026 * 100;
     case 'registered2026':
       return m.registered2026;
-    case 'ctp26':
-      return (m.shares2026['CTP'] ?? 0) * 100;
-    case 'ubp26':
-      return (m.shares2026['UBP'] ?? 0) * 100;
-    case 'tdp26':
-      return (m.shares2026['TDP'] ?? 0) * 100;
-    case 'ydp26':
-      return (m.shares2026['YDP'] ?? 0) * 100;
-    case 'dp26':
-      return (m.shares2026['DP'] ?? 0) * 100;
-    case 'hp26':
-      return (m.shares2026['HP'] ?? 0) * 100;
     case 'ctpDelta':
       return m.deltas22_26['CTP'];
     case 'ubpDelta':
       return m.deltas22_26['UBP'];
+    default:
+      return null;
   }
 }
 
@@ -113,9 +88,50 @@ export const CompareView: React.FC<CompareViewProps> = ({
 
   // Scatter state
   const [xMetric, setXMetric] = useState<ScatterMetric>('turnout2026');
-  const [yMetric, setYMetric] = useState<ScatterMetric>('ubp26');
+  const [yMetric, setYMetric] = useState<ScatterMetric>('party:UBP');
   const [scatterDistrict, setScatterDistrict] = useState<string>('Tümü');
   const [hoverDot, setHoverDot] = useState<NeighborhoodData | null>(null);
+
+  const scatterMetrics = useMemo<
+    { key: ScatterMetric; label: string; isPct: boolean; isPts?: boolean }[]
+  >(() => {
+    const partyOpts = meta.parties
+      .filter((p) => p.code !== 'BAGIMSIZ')
+      .map((p) => ({
+        key: `party:${p.code}` as ScatterMetric,
+        label: `${p.code} Oy Oranı (%)`,
+        isPct: true,
+      }));
+    const deltaOpts = meta.election.prevYear
+      ? [
+          {
+            key: 'ctpDelta' as ScatterMetric,
+            label: `CTP ${meta.election.prevYear}→${selectedYear} Değişim (puan)`,
+            isPct: false,
+            isPts: true,
+          },
+          {
+            key: 'ubpDelta' as ScatterMetric,
+            label: `UBP ${meta.election.prevYear}→${selectedYear} Değişim (puan)`,
+            isPct: false,
+            isPts: true,
+          },
+        ]
+      : [];
+    return [
+      { key: 'turnout2026', label: 'Katılım Oranı (%)', isPct: true },
+      { key: 'invalidRate2026', label: 'Geçersiz Pusula (%)', isPct: true },
+      ...partyOpts,
+      ...deltaOpts,
+      { key: 'registered2026', label: 'Kayıtlı Seçmen Sayısı', isPct: false },
+    ];
+  }, [meta.parties, meta.election.prevYear, selectedYear]);
+
+  useEffect(() => {
+    const validKeys = new Set(scatterMetrics.map((m) => m.key));
+    if (!validKeys.has(xMetric)) setXMetric('turnout2026');
+    if (!validKeys.has(yMetric)) setYMetric('party:UBP');
+  }, [scatterMetrics, xMetric, yMetric]);
 
   const sortedCands = useMemo(
     () => [...candidates].sort((a, b) => b.tercih - a.tercih),
@@ -225,10 +241,20 @@ export const CompareView: React.FC<CompareViewProps> = ({
 
     const xs = pts.map((p) => p.x);
     const ys = pts.map((p) => p.y);
-    const minX = Math.min(...xs, 0);
-    const maxX = Math.max(...xs, 1);
-    const minY = Math.min(...ys, 0);
-    const maxY = Math.max(...ys, 1);
+    const calcBounds = (vals: number[], metricKey: ScatterMetric): [number, number] => {
+      if (vals.length === 0) return [0, 1];
+      let lo = Math.min(...vals);
+      let hi = Math.max(...vals);
+      const rawSpan = Math.max(0.5, hi - lo);
+      const pad = rawSpan * 0.06;
+      const isDelta = metricKey === 'ctpDelta' || metricKey === 'ubpDelta';
+      lo = isDelta ? lo - pad : Math.max(0, lo - pad);
+      hi = hi + pad;
+      if (hi - lo < 1) hi = lo + 1;
+      return [lo, hi];
+    };
+    const [minX, maxX] = calcBounds(xs, xMetric);
+    const [minY, maxY] = calcBounds(ys, yMetric);
 
     return { pts, r, minX, maxX, minY, maxY };
   }, [neighborhoods, xMetric, yMetric, scatterDistrict]);
@@ -500,7 +526,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                   setPlaceBKey(String(neighborhoods[1]?.id ?? 1));
                 }}
               >
-                238 Mahalle / Köy
+                {neighborhoods.length} Mahalle / Köy
               </button>
             </div>
 
@@ -605,7 +631,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 value={xMetric}
                 onChange={(e) => setXMetric(e.target.value as ScatterMetric)}
               >
-                {SCATTER_METRICS.map((m) => (
+                {scatterMetrics.map((m) => (
                   <option key={m.key} value={m.key}>{m.label}</option>
                 ))}
               </select>
@@ -619,7 +645,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 value={yMetric}
                 onChange={(e) => setYMetric(e.target.value as ScatterMetric)}
               >
-                {SCATTER_METRICS.map((m) => (
+                {scatterMetrics.map((m) => (
                   <option key={m.key} value={m.key}>{m.label}</option>
                 ))}
               </select>
@@ -649,8 +675,8 @@ export const CompareView: React.FC<CompareViewProps> = ({
             <div className="panel-header">
               <div>
                 <h2 className="panel-title">
-                  {SCATTER_METRICS.find((m) => m.key === xMetric)?.label} ×{' '}
-                  {SCATTER_METRICS.find((m) => m.key === yMetric)?.label}
+                  {scatterMetrics.find((m) => m.key === xMetric)?.label} ×{' '}
+                  {scatterMetrics.find((m) => m.key === yMetric)?.label}
                 </h2>
                 <p className="panel-subtitle">
                   Nokta renkleri {selectedYear} mahalle 1. partisini gösterir. İncelemek için noktaya tıklayın.
@@ -677,6 +703,8 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 const py = (v: number) => padT + h - ((v - scatterPoints.minY) / spanY) * h;
 
                 const ticks = [0, 0.25, 0.5, 0.75, 1];
+                const fmtTick = (val: number, span: number) =>
+                  span < 12 ? val.toFixed(1).replace('.', ',') : val.toFixed(0);
                 return (
                   <g>
                     {ticks.map((t) => {
@@ -686,15 +714,39 @@ export const CompareView: React.FC<CompareViewProps> = ({
                         <g key={t}>
                           <line x1={padL} y1={py(yv)} x2={760 - padR} y2={py(yv)} stroke="#e2e0d6" />
                           <text x={padL - 8} y={py(yv) + 4} textAnchor="end" fontSize="10.5" fill="#6f6e67">
-                            {yv.toFixed(0)}
+                            {fmtTick(yv, spanY)}
                           </text>
                           <line x1={px(xv)} y1={padT} x2={px(xv)} y2={padT + h} stroke="#efede3" />
                           <text x={px(xv)} y={padT + h + 18} textAnchor="middle" fontSize="10.5" fill="#6f6e67">
-                            {xv.toFixed(0)}
+                            {fmtTick(xv, spanX)}
                           </text>
                         </g>
                       );
                     })}
+                    {scatterPoints.minY < 0 && scatterPoints.maxY > 0 && (
+                      <line
+                        x1={padL}
+                        y1={py(0)}
+                        x2={760 - padR}
+                        y2={py(0)}
+                        stroke="#1a1a18"
+                        strokeWidth="1"
+                        strokeDasharray="4 4"
+                        opacity={0.45}
+                      />
+                    )}
+                    {scatterPoints.minX < 0 && scatterPoints.maxX > 0 && (
+                      <line
+                        x1={px(0)}
+                        y1={padT}
+                        x2={px(0)}
+                        y2={padT + h}
+                        stroke="#1a1a18"
+                        strokeWidth="1"
+                        strokeDasharray="4 4"
+                        opacity={0.45}
+                      />
+                    )}
                     <line x1={padL} y1={padT + h} x2={760 - padR} y2={padT + h} stroke="#1a1a18" strokeWidth="1.3" />
                     <line x1={padL} y1={padT} x2={padL} y2={padT + h} stroke="#1a1a18" strokeWidth="1.3" />
 

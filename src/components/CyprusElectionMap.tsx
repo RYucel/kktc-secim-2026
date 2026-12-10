@@ -201,16 +201,8 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
         Object.entries(r.parties).forEach(([k, v]) => {
           shares[k] = v.share;
         });
-        const subMah = neighborhoods.filter((n) => n.regionId === r.id);
-        const wCast = subMah.reduce((s, m) => s + m.cast2026, 0);
-        const ctpDelta =
-          wCast > 0
-            ? subMah.reduce((s, m) => s + (m.deltas22_26['CTP'] ?? 0) * m.cast2026, 0) / wCast
-            : null;
-        const ubpDelta =
-          wCast > 0
-            ? subMah.reduce((s, m) => s + (m.deltas22_26['UBP'] ?? 0) * m.cast2026, 0) / wCast
-            : null;
+        const ctpDelta = prevYear ? r.parties['CTP']?.deltaPrev ?? null : null;
+        const ubpDelta = prevYear ? r.parties['UBP']?.deltaPrev ?? null : null;
 
         out.set(r.id, {
           title: r.name,
@@ -264,14 +256,28 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
       const marginPts =
         ranked.length >= 2 ? (ranked[0][1] - ranked[1][1]) * 100 : linked[0].marginPts2026;
 
-      const ctpDelta =
-        totalCast > 0 && linked.some((m) => m.deltas22_26['CTP'] !== null)
-          ? linked.reduce((s, m) => s + (m.deltas22_26['CTP'] ?? 0) * m.cast2026, 0) / totalCast
-          : null;
-      const ubpDelta =
-        totalCast > 0 && linked.some((m) => m.deltas22_26['UBP'] !== null)
-          ? linked.reduce((s, m) => s + (m.deltas22_26['UBP'] ?? 0) * m.cast2026, 0) / totalCast
-          : null;
+      const computePolygonDelta = (pcode: string): number | null => {
+        if (!prevYear) return null;
+        if (linked.length === 1) {
+          return linked[0].deltas22_26[pcode] ?? null;
+        }
+        const prevKey = String(prevYear) as '2013' | '2018' | '2022' | '2026';
+        let prevValid = 0;
+        let prevPartyWeighted = 0;
+        for (const m of linked) {
+          const h = m.history[prevKey];
+          if (!h) continue;
+          const vBal = h.cast * (1 - h.invalidRate);
+          prevValid += vBal;
+          prevPartyWeighted += (h.shares[pcode] ?? 0) * vBal;
+        }
+        if (prevValid <= 0) return null;
+        const prevShare = prevPartyWeighted / prevValid;
+        return ((shares[pcode] ?? 0) - prevShare) * 100;
+      };
+
+      const ctpDelta = computePolygonDelta('CTP');
+      const ubpDelta = computePolygonDelta('UBP');
 
       const regName = regionById.get(v.regionId)?.name ?? '';
       out.set(v.id, {

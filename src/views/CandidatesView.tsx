@@ -42,6 +42,8 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
   const [sortField, setSortField] = useState<CandSortField>('tercih');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
+  const isDarBolge2013 = selectedYear === 2013;
+
   // Dynamic editorial highlights
   const highlights = useMemo(() => {
     const byTercih = [...candidates].sort((a, b) => b.tercih - a.tercih);
@@ -51,10 +53,14 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
     const byOutside = [...candidates]
       .filter((c) => c.party !== 'BAGIMSIZ' && c.tercih >= 2000)
       .sort((a, b) => a.homeDistrictShare - b.homeDistrictShare);
+    const byRate = [...candidates]
+      .filter((c) => c.party !== 'BAGIMSIZ' && c.tercih >= 500)
+      .sort((a, b) => b.tercihRate - a.tercihRate);
     return {
       topTercih: byTercih[0],
       topJump: byJump[0],
       topOutside: byOutside[0],
+      topRate: byRate[0],
     };
   }, [candidates]);
 
@@ -156,17 +162,29 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
             </p>
           </div>
         )}
-        {highlights.topOutside && (
-          <div className="insight-item">
-            <h4>En Geniş İlçe Dışı Tercih Çapı</h4>
-            <p>
-              <strong>{highlights.topOutside.name}</strong> ({highlights.topOutside.party},{' '}
-              {highlights.topOutside.district}) tercih oylarının{' '}
-              <strong>{fmtPct(1 - highlights.topOutside.homeDistrictShare, 1)}</strong> oranını
-              kendi aday ilçesi dışından topladı.
-            </p>
-          </div>
-        )}
+        {isDarBolge2013
+          ? highlights.topRate && (
+              <div className="insight-item">
+                <h4>En Yüksek Tercih / Oy Oranı (Dar Bölge)</h4>
+                <p>
+                  <strong>{highlights.topRate.name}</strong> ({highlights.topRate.party},{' '}
+                  {highlights.topRate.district}){' '}
+                  <strong>{fmtPct(highlights.topRate.tercihRate, 1)}</strong> tercih/oy oranına
+                  ulaştı (2013 dar bölge sisteminde seçmen yalnızca kendi ilçesine oy verdi).
+                </p>
+              </div>
+            )
+          : highlights.topOutside && (
+              <div className="insight-item">
+                <h4>En Geniş İlçe Dışı Tercih Çapı</h4>
+                <p>
+                  <strong>{highlights.topOutside.name}</strong> ({highlights.topOutside.party},{' '}
+                  {highlights.topOutside.district}) tercih oylarının{' '}
+                  <strong>{fmtPct(1 - highlights.topOutside.homeDistrictShare, 1)}</strong> oranını
+                  kendi aday ilçesi dışından topladı.
+                </p>
+              </div>
+            )}
       </div>
 
       {/* Party Filter Chips with Official Logos */}
@@ -263,14 +281,18 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
               <SortTh field="tercih" label="Tercih" />
               {hasKarma && <th className="num">Karma</th>}
               <SortTh field="toplam" label="Toplam Oy" />
-              <SortTh field="tercihRate" label="Tercih / Mühür" />
-              <SortTh field="outsideShare" label="İlçe Dışı %" />
+              <SortTh
+                field="tercihRate"
+                label={isDarBolge2013 ? 'Tercih / Oy' : 'Tercih / Mühür'}
+              />
+              {!isDarBolge2013 && <SortTh field="outsideShare" label="İlçe Dışı %" />}
             </tr>
           </thead>
           <tbody>
             {filtered.map((c) => {
               const deltaClass =
                 c.rankDelta > 0 ? 'up' : c.rankDelta < 0 ? 'down' : 'flat';
+              const isBag = c.party === 'BAGIMSIZ';
               return (
                 <tr
                   key={c.id}
@@ -293,10 +315,10 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
                   <td>{c.district}</td>
                   <td className="num">#{c.ballotRank}</td>
                   <td className="num">
-                    {c.party === 'BAGIMSIZ' ? '—' : `#${c.prefRank}`}
+                    {isBag ? '—' : `#${c.prefRank}`}
                   </td>
                   <td className="num">
-                    {c.party === 'BAGIMSIZ' ? (
+                    {isBag ? (
                       '—'
                     ) : (
                       <span className={`rank-pill ${deltaClass}`}>
@@ -305,14 +327,16 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
                     )}
                   </td>
                   <td className="num">
-                    <strong>{fmtInt(c.tercih)}</strong>
+                    {isBag && c.tercih === 0 ? '—' : <strong>{fmtInt(c.tercih)}</strong>}
                   </td>
                   {hasKarma && <td className="num">{fmtInt(c.karma ?? 0)}</td>}
                   <td className="num">{fmtInt(c.toplam)}</td>
-                  <td className="num">{c.party === 'BAGIMSIZ' ? '—' : fmtPct(c.tercihRate, 1)}</td>
-                  <td className="num">
-                    {c.party === 'BAGIMSIZ' ? '—' : fmtPct(1 - c.homeDistrictShare, 1)}
-                  </td>
+                  <td className="num">{isBag ? '—' : fmtPct(c.tercihRate, 1)}</td>
+                  {!isDarBolge2013 && (
+                    <td className="num">
+                      {c.toplam === 0 ? '—' : fmtPct(1 - c.homeDistrictShare, 1)}
+                    </td>
+                  )}
                 </tr>
               );
             })}

@@ -274,7 +274,7 @@ def main() -> None:
         "335601": ("İskele", "erenkoy-karpaz", "DİPKARPAZ · POLAT PAŞA", ["POLAT PAŞA"]),
         "335602": ("İskele", "erenkoy-karpaz", "DİPKARPAZ · SANCAR PAŞA", ["SANCAR PAŞA"]),
         "335603": ("İskele", "erenkoy-karpaz", "DİPKARPAZ · ERSİN PAŞA", ["ERSİN PAŞA"]),
-        "335604": ("İskele", "erenkoy-karpaz", "DİPKARPAZ · ZAFER BURNU", ["POLAT PAŞA", "ERSİN PAŞA"]),
+        "335604": ("İskele", "erenkoy-karpaz", "DİPKARPAZ · AFENDRİKA", ["POLAT PAŞA", "SANCAR PAŞA", "ERSİN PAŞA"]),
     }
 
     # Explicit mappings for Communities (VIL_CCD) not covered automatically or ambiguous

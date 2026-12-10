@@ -46,20 +46,23 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const maxShare = Math.max(...parties.map((p) => p.share2026), 0.42);
   const barScaleMax = Math.max(0.45, Math.ceil((maxShare + 0.04) * 20) / 20);
 
-  // Build 4-election national series from 2026/all-year macro histories present in parties + core
+  // Build 4-election national series from complete nationalPartyHistory (or current year parties fallback)
   const trendSeries = useMemo<TrendSeriesItem[]>(() => {
     const byCode = new Map<string, PartyMeta['history']>(
       parties.map((p) => [p.code, p.history])
     );
-    return TREND_CORE_PARTIES.filter((c) => byCode.has(c.code) || ['CTP', 'UBP', 'DP', 'TDP', 'HP', 'YDP'].includes(c.code)).map((c) => {
-      const h = byCode.get(c.code) ?? { '2013': null, '2018': null, '2022': null, '2026': null };
+    return TREND_CORE_PARTIES.map((c) => {
+      const h =
+        meta.nationalPartyHistory?.[c.code] ??
+        byCode.get(c.code) ??
+        { '2013': null, '2018': null, '2022': null, '2026': null };
       return {
         code: c.code,
         color: c.color,
         values: h,
       };
     }).filter((s) => Object.values(s.values).some((v) => v !== null));
-  }, [parties]);
+  }, [parties, meta.nationalPartyHistory]);
 
   const prevLabel = election.prevYear ? `(${election.prevYear})` : '';
 

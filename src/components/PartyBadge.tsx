@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { getLocalLogoFallbackUrl, getLogoUrl } from '../lib/dataClient';
-import { partyDisplayLabel } from '../lib/format';
+import { ALL_PARTY_DEFAULTS, partyDisplayLabel } from '../lib/format';
 import type { PartyMeta } from '../types/election';
 
 interface PartyBadgeProps {
@@ -21,7 +21,11 @@ export const PartyBadge: React.FC<PartyBadgeProps> = ({
   hideCode = false,
 }) => {
   const [useFallback, setUseFallback] = useState(false);
-  const meta = partiesMap[partyCode] || partiesMap['BAGIMSIZ'];
+  const meta =
+    partiesMap[partyCode] ||
+    ALL_PARTY_DEFAULTS[partyCode] ||
+    partiesMap['BAGIMSIZ'] ||
+    ALL_PARTY_DEFAULTS['BAGIMSIZ'];
   const color = meta?.color ?? '#64748b';
   const logoSrc = meta
     ? useFallback

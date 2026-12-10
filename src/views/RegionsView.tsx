@@ -71,7 +71,10 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
     setBallotBoxes(null);
     setWinnerFilter('Tümü');
     setMapMetric('winner');
-  }, [selectedYear]);
+    if (!election.prevYear && trajFilter === 'flipped22') {
+      setTrajFilter('all');
+    }
+  }, [selectedYear, election.prevYear, trajFilter]);
 
   useEffect(() => {
     if (granularity !== 'sandik' || ballotBoxes !== null) return;
@@ -213,63 +216,80 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
   const totalPages = Math.max(1, Math.ceil(currentTotal / pageSize));
   const safePage = Math.min(page, totalPages);
 
+  const trajCounts = useMemo(() => {
+    let stronghold = 0;
+    let flipped = 0;
+    let pendulum = 0;
+    for (const m of neighborhoods) {
+      if (m.isStronghold) stronghold++;
+      if (m.flipped22_26) flipped++;
+      const parts = m.trajectory.split(' → ');
+      if (
+        parts.length === 4 &&
+        parts[0] === 'CTP' &&
+        parts[3] === 'CTP' &&
+        (parts[1] !== 'CTP' || parts[2] !== 'CTP')
+      ) {
+        pendulum++;
+      }
+    }
+    return { stronghold, flipped, pendulum };
+  }, [neighborhoods]);
+
   const handleExport = () => {
+    const partyCodes = parties.map((p) => p.code);
+    const partyHeaders = partyCodes.map((code) => `${code} %`);
     if (granularity === 'regions') {
       downloadCsv(
         `kktc_${selectedYear}_bolgeler.csv`,
-        ['İlçe', 'Bölge', 'Sandık', 'Seçmen', 'Katılım %', 'Geçersiz %', '1. Parti', 'CTP %', 'UBP %', 'TDP %', 'YDP %', 'DP %', 'HP %'],
+        ['İlçe', 'Bölge', 'Sandık', 'Seçmen', 'Oy Kullanan', 'Katılım %', 'Geçersiz %', '1. Parti', ...partyHeaders],
         filteredRegions.map((r) => [
           r.district,
           r.name,
           r.sandikCount,
           r.registered,
+          r.cast,
           (r.turnout * 100).toFixed(2),
           (r.invalidRate * 100).toFixed(2),
           r.winner,
-          ((r.parties['CTP']?.share ?? 0) * 100).toFixed(2),
-          ((r.parties['UBP']?.share ?? 0) * 100).toFixed(2),
-          ((r.parties['TDP']?.share ?? 0) * 100).toFixed(2),
-          ((r.parties['YDP']?.share ?? 0) * 100).toFixed(2),
-          ((r.parties['DP']?.share ?? 0) * 100).toFixed(2),
-          ((r.parties['HP']?.share ?? 0) * 100).toFixed(2),
+          ...partyCodes.map((code) => ((r.parties[code]?.share ?? 0) * 100).toFixed(2)),
         ])
       );
     } else if (granularity === 'neighborhoods') {
       downloadCsv(
         `kktc_${selectedYear}_mahalleler.csv`,
-        ['İlçe', 'Bölge', 'Mahalle/Köy', 'Seçmen', 'Katılım %', 'Geçersiz %', '1. Parti', 'Yörünge (13-18-22-26)', 'CTP %', 'UBP %', 'TDP %', 'YDP %', 'DP %', 'HP %'],
+        ['İlçe', 'Bölge', 'Mahalle/Köy', 'Sandık', 'Seçmen', 'Oy Kullanan', 'Katılım %', 'Geçersiz %', '1. Parti', 'Yörünge (13-18-22-26)', ...partyHeaders],
         filteredNeighborhoods.map((m) => [
           m.district,
           m.regionName,
           m.name,
+          m.sandik2026,
           m.registered2026,
+          m.cast2026,
           (m.turnout2026 * 100).toFixed(2),
           (m.invalidRate2026 * 100).toFixed(2),
           m.winner2026,
           m.trajectory,
-          ((m.shares2026['CTP'] ?? 0) * 100).toFixed(2),
-          ((m.shares2026['UBP'] ?? 0) * 100).toFixed(2),
-          ((m.shares2026['TDP'] ?? 0) * 100).toFixed(2),
-          ((m.shares2026['YDP'] ?? 0) * 100).toFixed(2),
-          ((m.shares2026['DP'] ?? 0) * 100).toFixed(2),
-          ((m.shares2026['HP'] ?? 0) * 100).toFixed(2),
+          ...partyCodes.map((code) => ((m.shares2026[code] ?? 0) * 100).toFixed(2)),
         ])
       );
     } else {
       downloadCsv(
         `kktc_${selectedYear}_sandiklar.csv`,
-        ['İlçe', 'Bölge', 'Mahalle', 'Sandık No', 'Seçmen', 'Katılım %', 'Geçersiz %', '1. Parti', 'CTP %', 'UBP %'],
+        ['İlçe', 'Bölge', 'Mahalle', 'Sandık No', 'Seçmen', 'Oy Kullanan', 'Geçerli', 'Geçersiz', 'Katılım %', 'Geçersiz %', '1. Parti', ...partyHeaders],
         filteredBoxes.map((b) => [
           b.district,
           b.regionName,
           b.mahalle,
           b.sandikNo,
           b.registered,
+          b.cast,
+          b.valid,
+          b.invalid,
           (b.turnout * 100).toFixed(2),
           (b.invalidRate * 100).toFixed(2),
           b.winner,
-          ((b.shares['CTP'] ?? 0) * 100).toFixed(2),
-          ((b.shares['UBP'] ?? 0) * 100).toFixed(2),
+          ...partyCodes.map((code) => ((b.shares[code] ?? 0) * 100).toFixed(2)),
         ])
       );
     }
@@ -495,9 +515,16 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
               {(
                 [
                   ['all', 'Tümü'],
-                  ['stronghold', '4 Seçim Kaleleri (43)'],
-                  ['flipped22', '22→26 El Değiştirenler'],
-                  ['pendulum', 'Sarkaçlar (CTP→…→CTP)'],
+                  ['stronghold', `4 Seçim Kaleleri (${trajCounts.stronghold})`],
+                  ...(election.prevYear
+                    ? ([
+                        [
+                          'flipped22',
+                          `${String(election.prevYear).slice(2)}→${String(selectedYear).slice(2)} El Değiştirenler (${trajCounts.flipped})`,
+                        ],
+                      ] as [TrajectoryFilter, string][])
+                    : []),
+                  ['pendulum', `Sarkaçlar (${trajCounts.pendulum})`],
                 ] as [TrajectoryFilter, string][]
               ).map(([k, lbl]) => (
                 <button
@@ -520,7 +547,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
 
       {/* Table */}
       {granularity === 'sandik' && loadingBoxes ? (
-        <div className="panel">998 sandık verisi yükleniyor...</div>
+        <div className="panel">{election.totalSandik} sandık verisi yükleniyor...</div>
       ) : (
         <div className="table-wrap">
           <table className="data-table">

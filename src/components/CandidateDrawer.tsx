@@ -66,6 +66,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
 
   const pMeta = partiesMap[candidate.party] || partiesMap['BAGIMSIZ'];
   const isIndependent = candidate.party === 'BAGIMSIZ';
+  const personalVotesTotal = isIndependent ? candidate.toplam : candidate.tercih;
   const maxDistVotes = Math.max(
     1,
     ...DISTRICT_ORDER.map((d) => candidate.byDistrict[d] ?? 0)
@@ -126,11 +127,18 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
             <p style={{ marginTop: '4px', color: 'var(--ink-secondary)', fontSize: '0.92rem' }}>
               Aday Bölgesi: <strong>{candidate.district}</strong> · Pusula Sırası:{' '}
               <strong>#{candidate.ballotRank}</strong>
-              {candidate.party !== 'BAGIMSIZ' && (
+              {!isIndependent && (
                 <>
                   {' '}
                   · Tercih Sırası: <strong>#{candidate.prefRank}</strong> (
                   {fmtSignedInt(candidate.rankDelta)})
+                  {candidate.toplamRank !== undefined &&
+                    candidate.toplamRank !== candidate.prefRank && (
+                      <>
+                        {' '}
+                        · Toplam Oy Sırası: <strong>#{candidate.toplamRank}</strong>
+                      </>
+                    )}
                 </>
               )}
             </p>
@@ -152,39 +160,70 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
           </button>
         </div>
 
-        <div className="drawer-stats-grid">
-          <div className="drawer-stat">
-            <div className="drawer-stat-label">Toplam Oy</div>
-            <div className="drawer-stat-value">{fmtInt(candidate.toplam)}</div>
-          </div>
-          <div className="drawer-stat">
-            <div className="drawer-stat-label">Tercih Oyu</div>
-            <div className="drawer-stat-value" style={{ color: pMeta?.color }}>
-              {fmtInt(candidate.tercih)}
+        {isIndependent ? (
+          <div className="drawer-stats-grid">
+            <div className="drawer-stat">
+              <div className="drawer-stat-label">Toplam Oy</div>
+              <div className="drawer-stat-value">{fmtInt(candidate.toplam)}</div>
+            </div>
+            <div className="drawer-stat">
+              <div className="drawer-stat-label">Aday İlçesi</div>
+              <div className="drawer-stat-value">{candidate.district}</div>
+            </div>
+            <div className="drawer-stat">
+              <div className="drawer-stat-label">Kendi İlçesi Payı</div>
+              <div className="drawer-stat-value">{fmtPct(candidate.homeDistrictShare, 1)}</div>
+            </div>
+            <div className="drawer-stat">
+              <div className="drawer-stat-label">İlçe Dışı Payı</div>
+              <div className="drawer-stat-value">
+                {selectedYear === 2013 ? 'Dar Bölge' : fmtPct(1 - candidate.homeDistrictShare, 1)}
+              </div>
             </div>
           </div>
-          <div className="drawer-stat">
-            <div className="drawer-stat-label">
-              {hasKarma ? 'Mühür / Karma' : 'Parti Mühürü'}
+        ) : (
+          <div className="drawer-stats-grid">
+            <div className="drawer-stat">
+              <div className="drawer-stat-label">Toplam Oy</div>
+              <div className="drawer-stat-value">{fmtInt(candidate.toplam)}</div>
             </div>
-            <div className="drawer-stat-value">
-              {hasKarma
-                ? `${fmtInt(candidate.muhur)} + ${fmtInt(candidate.karma ?? 0)}`
-                : fmtInt(candidate.muhur)}
+            <div className="drawer-stat">
+              <div className="drawer-stat-label">Tercih Oyu</div>
+              <div className="drawer-stat-value" style={{ color: pMeta?.color }}>
+                {fmtInt(candidate.tercih)}
+              </div>
+            </div>
+            <div className="drawer-stat">
+              <div className="drawer-stat-label">
+                {hasKarma
+                  ? 'Mühür + Karma'
+                  : selectedYear === 2013
+                    ? 'Mühür + Karma Oyu'
+                    : 'Parti Mühürü'}
+              </div>
+              <div className="drawer-stat-value">
+                {hasKarma
+                  ? `${fmtInt(candidate.muhur)} + ${fmtInt(candidate.karma ?? 0)}`
+                  : fmtInt(candidate.muhur)}
+              </div>
+            </div>
+            <div className="drawer-stat">
+              <div className="drawer-stat-label">
+                {selectedYear === 2013 ? 'Tercih / Mühür+Karma' : 'Tercih / Mühür'}
+              </div>
+              <div className="drawer-stat-value">{fmtPct(candidate.tercihRate, 1)}</div>
             </div>
           </div>
-          <div className="drawer-stat">
-            <div className="drawer-stat-label">Tercih / Mühür</div>
-            <div className="drawer-stat-value">{fmtPct(candidate.tercihRate, 1)}</div>
-          </div>
-        </div>
+        )}
 
-        {/* 6-District Preference Breakdown */}
-        {candidate.tercih > 0 && (
+        {/* 6-District Preference / Personal Vote Breakdown */}
+        {personalVotesTotal > 0 && (
           <div className="panel" style={{ marginBottom: '16px' }}>
             <div className="panel-header" style={{ marginBottom: '10px' }}>
               <div>
-                <h3 className="panel-title">6 İlçeden Gelen Tercih Oyları</h3>
+                <h3 className="panel-title">
+                  {isIndependent ? '6 İlçeden Gelen Oylar' : '6 İlçeden Gelen Tercih Oyları'}
+                </h3>
                 <p className="panel-subtitle">
                   Kendi ilçesi ({candidate.district}) payı: {fmtPct(candidate.homeDistrictShare, 1)}
                 </p>
@@ -227,7 +266,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
                       />
                     </div>
                     <span className="tabular" style={{ textAlign: 'right', fontWeight: 700 }}>
-                      {fmtInt(v)} ({fmtPct(v / candidate.tercih, 1)})
+                      {fmtInt(v)} ({fmtPct(v / personalVotesTotal, 1)})
                     </span>
                   </div>
                 );
@@ -290,7 +329,9 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
                   : 'İlk 15 yerleşim yeri ve '}
                 {isIndependent
                   ? 'oy kullanan seçmen içindeki payı'
-                  : `${candidate.party} mühürleri içindeki tercih oranı`}
+                  : selectedYear === 2013
+                    ? `${candidate.party} seçmen eşdeğeri (oy ÷ ilçe MV) içindeki tercih oranı`
+                    : `${candidate.party} mühürleri içindeki tercih oranı`}
               </p>
             </div>
             <button
@@ -315,7 +356,11 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
                   <th>İlçe</th>
                   <th className="num">{isIndependent ? 'Oy' : 'Tercih'}</th>
                   <th className="num">
-                    {isIndependent ? 'Oy Kullanan' : `${candidate.party} Mühür`}
+                    {isIndependent
+                      ? 'Oy Kullanan'
+                      : selectedYear === 2013
+                        ? `${candidate.party} Seçmen Eşd.`
+                        : `${candidate.party} Mühür`}
                   </th>
                   <th className="num">Oran</th>
                 </tr>

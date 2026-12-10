@@ -137,6 +137,7 @@ export interface ElectionMeta {
     sourceLabel: string;
   };
   parties: PartyMeta[];
+  nationalPartyHistory?: Record<string, Record<'2013' | '2018' | '2022' | '2026', number | null>>;
   historicalMacro: HistoricalMacro[];
   districts: DistrictData[];
   trajectories: TrajectorySummary[];
@@ -146,6 +147,7 @@ export interface RegionPartyStat {
   votes: number;
   muhur: number;
   share: number;
+  deltaPrev?: number | null;
 }
 
 export interface RegionData {
@@ -239,6 +241,7 @@ export interface CandidateData {
   district: DistrictName;
   ballotRank: number;
   prefRank: number;
+  toplamRank?: number;
   rankDelta: number;
   elected: boolean;
   muhur: number;
