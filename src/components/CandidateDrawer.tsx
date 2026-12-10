@@ -65,6 +65,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
   if (!candidate) return null;
 
   const pMeta = partiesMap[candidate.party] || partiesMap['BAGIMSIZ'];
+  const isIndependent = candidate.party === 'BAGIMSIZ';
   const maxDistVotes = Math.max(
     1,
     ...DISTRICT_ORDER.map((d) => candidate.byDistrict[d] ?? 0)
@@ -278,12 +279,19 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
           </div>
         )}
 
-        {/* Top 15 Neighborhoods + Lazy Load Full 238 */}
+        {/* Top 15 Neighborhoods + Lazy Load Full */}
         <div className="panel">
           <div className="panel-header" style={{ marginBottom: '10px' }}>
             <div>
               <h3 className="panel-title">En Çok Tercih Aldığı Mahalleler / Köyler</h3>
-              <p className="panel-subtitle">İlk 15 yerleşim yeri ve parti mühürü içindeki tercih oranı</p>
+              <p className="panel-subtitle">
+                {showAllMahalle
+                  ? `Tüm ${neighborhoods.length} mahalle/köy ve `
+                  : 'İlk 15 yerleşim yeri ve '}
+                {isIndependent
+                  ? 'oy kullanan seçmen içindeki payı'
+                  : `${candidate.party} mühürleri içindeki tercih oranı`}
+              </p>
             </div>
             <button
               type="button"
@@ -295,18 +303,20 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
                 ? 'Yükleniyor...'
                 : showAllMahalle
                   ? 'İlk 15’i Göster'
-                  : 'Tüm 238 Mahalleyi Gör'}
+                  : `Tüm ${neighborhoods.length} Mahalleyi Gör`}
             </button>
           </div>
 
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table drawer-compact-table">
               <thead>
                 <tr>
                   <th>Mahalle / Köy</th>
                   <th>İlçe</th>
-                  <th className="num">Tercih</th>
-                  <th className="num">Parti Mühür</th>
+                  <th className="num">{isIndependent ? 'Oy' : 'Tercih'}</th>
+                  <th className="num">
+                    {isIndependent ? 'Oy Kullanan' : `${candidate.party} Mühür`}
+                  </th>
                   <th className="num">Oran</th>
                 </tr>
               </thead>
@@ -314,6 +324,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
                 {!showAllMahalle
                   ? candidate.topNeighborhoods.map((m) => {
                       const mObj = mahById.get(m.mahalleId);
+                      const castDenom = mObj?.cast2026 ?? 0;
                       return (
                         <tr
                           key={m.mahalleId}
@@ -329,13 +340,27 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
                           <td className="num">
                             <strong>{fmtInt(m.tercih)}</strong>
                           </td>
-                          <td className="num">{fmtInt(m.partyMuhur)}</td>
-                          <td className="num">{fmtPct(m.rate, 1)}</td>
+                          <td className="num">
+                            {isIndependent ? fmtInt(mObj?.cast2026) : fmtInt(m.partyMuhur)}
+                          </td>
+                          <td className="num">
+                            {isIndependent
+                              ? castDenom > 0
+                                ? fmtPct(m.tercih / castDenom, 1)
+                                : '—'
+                              : m.partyMuhur > 0
+                                ? fmtPct(m.rate, 1)
+                                : '—'}
+                          </td>
                         </tr>
                       );
                     })
                   : (allMahalleRows ?? []).map(([mid, val]) => {
                       const mObj = mahById.get(mid);
+                      const pm = isIndependent
+                        ? mObj?.cast2026
+                        : mObj?.partyMuhur?.[candidate.party];
+                      const rate = pm !== undefined && pm > 0 ? val / pm : null;
                       return (
                         <tr
                           key={mid}
@@ -351,8 +376,8 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
                           <td className="num">
                             <strong>{fmtInt(val)}</strong>
                           </td>
-                          <td className="num">{fmtInt(mObj?.cast2026)}</td>
-                          <td className="num">—</td>
+                          <td className="num">{pm !== undefined ? fmtInt(pm) : '—'}</td>
+                          <td className="num">{rate !== null ? fmtPct(rate, 1) : '—'}</td>
                         </tr>
                       );
                     })}

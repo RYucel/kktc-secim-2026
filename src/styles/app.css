@@ -1094,6 +1094,20 @@
   .drawer-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .drawer-panel {
+    padding: 18px 14px;
+  }
+  .drawer-compact-table {
+    font-size: 0.78rem;
+  }
+  .drawer-compact-table th,
+  .drawer-compact-table td {
+    padding: 7px 6px;
+  }
+  .drawer-compact-table td.num,
+  .drawer-compact-table th.num {
+    white-space: nowrap;
+  }
   .text-input {
     min-width: 100%;
   }

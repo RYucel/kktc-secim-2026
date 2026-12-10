@@ -989,6 +989,12 @@ def main() -> None:
             if prev_str and pd.notna(r.get(f"Kazanan_{prev_str}")):
                 flipped_prev = str(r[f"Kazanan_{yr_str}"]) != str(r[f"Kazanan_{prev_str}"])
 
+            party_muhur_m = {
+                p: party_mahalle_muhur.get((p, int(idx)), 0)
+                for p in p_order
+                if p != "BAGIMSIZ"
+            }
+
             neighborhoods_out.append(
                 {
                     "id": int(idx),
@@ -1010,6 +1016,7 @@ def main() -> None:
                     "flipped22_26": flipped_prev,
                     "flipped13_26": bool(r["El_Degistirdi_13_26"]),
                     "shares2026": shares_yr,
+                    "partyMuhur": party_muhur_m,
                     "deltas22_26": deltas_prev,
                     "history": hist_m,
                 }

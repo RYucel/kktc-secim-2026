@@ -197,6 +197,7 @@ export interface NeighborhoodData {
   flipped22_26: boolean;
   flipped13_26: boolean;
   shares2026: Record<string, number>;
+  partyMuhur?: Record<string, number>;
   deltas22_26: Record<string, number | null>;
   history: Record<'2013' | '2018' | '2022' | '2026', NeighborhoodHistoryYear | null>;
 }
