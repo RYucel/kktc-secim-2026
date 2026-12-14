@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRightLeft, Award, X } from 'lucide-react';
+import { ArrowRightLeft, Award, MapPinned, X } from 'lucide-react';
 import { loadPartyCandidateMahalle } from '../lib/dataClient';
 import { fmtInt, fmtPct, fmtSignedInt } from '../lib/format';
 import type {
@@ -21,6 +21,7 @@ interface CandidateDrawerProps {
   neighborhoods: NeighborhoodData[];
   onClose: () => void;
   onCompareCandidate: (cand: CandidateData) => void;
+  onShowOnMap?: (cand: CandidateData) => void;
   onOpenNeighborhood?: (m: NeighborhoodData) => void;
 }
 
@@ -42,6 +43,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
   neighborhoods,
   onClose,
   onCompareCandidate,
+  onShowOnMap,
   onOpenNeighborhood,
 }) => {
   const [showAllMahalle, setShowAllMahalle] = useState(false);
@@ -158,6 +160,16 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
             <ArrowRightLeft size={15} />
             Karşılaştırma Stüdyosunda Kıyasla
           </button>
+          {onShowOnMap && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => onShowOnMap(candidate)}
+            >
+              <MapPinned size={15} />
+              Tercih Haritasında Gör
+            </button>
+          )}
         </div>
 
         {isIndependent ? (

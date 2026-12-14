@@ -26,6 +26,7 @@ import { CompareView } from './views/CompareView';
 import { DistrictMatrixView } from './views/DistrictMatrixView';
 import { DistrictsView } from './views/DistrictsView';
 import { OverviewView } from './views/OverviewView';
+import { PreferenceMapView } from './views/PreferenceMapView';
 import { RegionsView } from './views/RegionsView';
 
 export const App: React.FC = () => {
@@ -46,6 +47,7 @@ export const App: React.FC = () => {
   const [selectedRegion, setSelectedRegion] = useState<RegionData | null>(null);
   const [compareCandAId, setCompareCandAId] = useState<string>('');
   const [compareCandBId, setCompareCandBId] = useState<string>('');
+  const [prefMapCandId, setPrefMapCandId] = useState<string>('');
 
   // Load static Cyprus shapefile map once
   useEffect(() => {
@@ -89,6 +91,7 @@ export const App: React.FC = () => {
         const sorted = [...cRes.data].sort((a, b) => b.tercih - a.tercih || b.toplam - a.toplam);
         const topCtp = sorted.find((c) => c.party === 'CTP') ?? sorted[0];
         const topUbp = sorted.find((c) => c.party === 'UBP' && c.id !== topCtp?.id) ?? sorted[1];
+        if (sorted[0]) setPrefMapCandId(sorted[0].id);
         if (topCtp) setCompareCandAId(topCtp.id);
         if (topUbp) setCompareCandBId(topUbp.id);
       })
@@ -134,6 +137,13 @@ export const App: React.FC = () => {
     }
     setSelectedCandidate(null);
     setActiveTab('compare');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleShowCandidateOnMap = (cand: CandidateData) => {
+    setPrefMapCandId(cand.id);
+    setSelectedCandidate(null);
+    setActiveTab('prefmap');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -225,6 +235,23 @@ export const App: React.FC = () => {
                   onOpenCandidate={setSelectedCandidate}
                 />
               )}
+              {activeTab === 'prefmap' && (
+                <PreferenceMapView
+                  selectedYear={selectedYear}
+                  meta={meta}
+                  candidates={candidates}
+                  neighborhoods={neighborhoods}
+                  mapData={mapData}
+                  partiesMap={partiesMap}
+                  candId={prefMapCandId}
+                  onChangeCand={setPrefMapCandId}
+                  onOpenCandidate={setSelectedCandidate}
+                  onOpenNeighborhood={(mah) => {
+                    setSelectedRegion(null);
+                    setSelectedNeighborhood(mah);
+                  }}
+                />
+              )}
               {activeTab === 'matrix' && (
                 <DistrictMatrixView
                   selectedYear={selectedYear}
@@ -281,6 +308,7 @@ export const App: React.FC = () => {
         neighborhoods={neighborhoods ?? []}
         onClose={() => setSelectedCandidate(null)}
         onCompareCandidate={handleCompareCandidate}
+        onShowOnMap={handleShowCandidateOnMap}
         onOpenNeighborhood={(mah) => {
           setSelectedCandidate(null);
           setSelectedRegion(null);

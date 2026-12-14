@@ -7,6 +7,7 @@ import {
   GitCompareArrows,
   Layers,
   Map as MapIcon,
+  MapPinned,
   Table2,
   Users,
 } from 'lucide-react';
@@ -50,6 +51,7 @@ export const Masthead: React.FC<MastheadProps> = ({
       label: candidateCount > 0 ? `Aday Analizi (${candidateCount})` : 'Aday Analizi',
       icon: <Users size={16} />,
     },
+    { key: 'prefmap', label: 'Tercih Haritası', icon: <MapPinned size={16} /> },
     { key: 'matrix', label: 'Vekil İlçe Matrisi', icon: <Table2 size={16} /> },
     { key: 'compare', label: 'Karşılaştırma Stüdyosu', icon: <GitCompareArrows size={16} /> },
   ];

@@ -1165,3 +1165,18 @@
     font-size: 0.8rem;
   }
 }
+
+/* Tercih Haritası */
+.prefmap-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .prefmap-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
