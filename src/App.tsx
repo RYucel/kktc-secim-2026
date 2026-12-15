@@ -288,7 +288,7 @@ export const App: React.FC = () => {
         <div className="container footer-inner">
           <div>
             <strong>KKTC Seçim Analiz Panosu</strong> · Kaynak: Yüksek Seçim Kurulu (YSK) Resmi
-            Kesin Sonuçları (2013, 2018, 2022, 2026)
+            Kesin Sonuçları (2009, 2013, 2018, 2022, 2026)
           </div>
           <div>
             Açık Veri Deposu:{' '}

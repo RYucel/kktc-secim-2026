@@ -60,6 +60,8 @@ export const ALL_PARTY_DEFAULTS: Record<
   },
   TKP: { fullName: 'Toplumcu Kurtuluş Partisi', color: '#E11D48', slug: 'tkp', logo: 'assets/logos/tkp.png' },
   MDP: { fullName: 'Milliyetçi Demokrasi Partisi', color: '#1E3A8A', slug: 'mdp', logo: 'assets/logos/mdp.png' },
+  ÖRP: { fullName: 'Özgürlük ve Reform Partisi', color: '#0F766E', slug: 'orp', logo: 'assets/logos/orp.png' },
+  HİS: { fullName: 'Halk İçin Siyaset Partisi', color: '#9333EA', slug: 'his', logo: 'assets/logos/his.png' },
   BAGIMSIZ: { fullName: 'Bağımsız Adaylar', color: '#64748B', slug: 'bagimsiz', logo: 'assets/logos/bagimsiz.png' },
 };
 

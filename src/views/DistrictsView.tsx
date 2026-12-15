@@ -66,6 +66,7 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
         code,
         color: partiesMap[code]?.color ?? ALL_PARTY_DEFAULTS[code].color,
         values: {
+          '2009': activeDistrict.history['2009']?.shares[code] ?? null,
           '2013': activeDistrict.history['2013']?.shares[code] ?? null,
           '2018': activeDistrict.history['2018']?.shares[code] ?? null,
           '2022': activeDistrict.history['2022']?.shares[code] ?? null,
@@ -389,9 +390,9 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
       {/* District 4-Election Trend */}
       <div className="section-block">
         <div className="section-header">
-          <h2 className="section-title">{activeDistrict.name} İlçesi 4 Seçim Trendi (2013 – 2026)</h2>
+          <h2 className="section-title">{activeDistrict.name} İlçesi 5 Seçim Trendi (2009 – 2026)</h2>
           <p className="section-deck">
-            2013 Lefke ayrımı dahil modern ilçe sınırlarıyla karşılaştırmalı oy oranı
+            2009 ve 2013 Lefke ayrımı dahil modern ilçe sınırlarıyla karşılaştırmalı oy oranı
           </p>
         </div>
         <div className="panel">

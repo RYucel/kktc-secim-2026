@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { PartyBadge } from './PartyBadge';
-import type { PartyMeta } from '../types/election';
+import type { ElectionYearStr, PartyMeta } from '../types/election';
 
 export interface TrendSeriesItem {
   code: string;
   color: string;
-  values: Record<'2013' | '2018' | '2022' | '2026', number | null>;
+  values: Record<ElectionYearStr, number | null>;
 }
 
 interface HistoricalTrendChartProps {
@@ -16,7 +16,7 @@ interface HistoricalTrendChartProps {
   title?: string;
 }
 
-const YEARS: ('2013' | '2018' | '2022' | '2026')[] = ['2013', '2018', '2022', '2026'];
+const YEARS: ElectionYearStr[] = ['2009', '2013', '2018', '2022', '2026'];
 
 export const HistoricalTrendChart: React.FC<HistoricalTrendChartProps> = ({
   series,
@@ -25,7 +25,7 @@ export const HistoricalTrendChart: React.FC<HistoricalTrendChartProps> = ({
   height = 310,
 }) => {
   const [visible, setVisible] = useState<Set<string>>(() => new Set(defaultVisible));
-  const [hoverYear, setHoverYear] = useState<'2013' | '2018' | '2022' | '2026' | null>(null);
+  const [hoverYear, setHoverYear] = useState<ElectionYearStr | null>(null);
 
   const toggleParty = (code: string) => {
     setVisible((prev) => {
@@ -126,7 +126,7 @@ export const HistoricalTrendChart: React.FC<HistoricalTrendChartProps> = ({
           viewBox={`0 0 ${W} ${H}`}
           style={{ width: '100%', height: 'auto', display: 'block', overflow: 'visible' }}
           role="img"
-          aria-label="2013-2026 dört seçim oy oranı trend grafiği"
+          aria-label="2009-2026 beş seçim oy oranı trend grafiği"
           onMouseLeave={() => setHoverYear(null)}
         >
           {/* Horizontal gridlines */}

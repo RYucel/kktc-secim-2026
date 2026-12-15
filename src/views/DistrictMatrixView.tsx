@@ -77,7 +77,7 @@ export const DistrictMatrixView: React.FC<DistrictMatrixViewProps> = ({
     return out;
   }, [meta.districts]);
 
-  const isDarBolge2013 = selectedYear === 2013;
+  const isDarBolge2013 = selectedYear === 2009 || selectedYear === 2013;
 
   const getPersonalTotal = (c: CandidateData): number =>
     c.party === 'BAGIMSIZ' ? c.toplam : c.tercih;
@@ -112,7 +112,7 @@ export const DistrictMatrixView: React.FC<DistrictMatrixViewProps> = ({
       return meta.election.validBallots > 0 ? total / meta.election.validBallots : null;
     }
     if (c.party === 'BAGIMSIZ') return null;
-    if (selectedYear === 2013) {
+    if (isDarBolge2013) {
       const pm =
         c.district === 'Güzelyurt'
           ? (dMap['Güzelyurt']?.parties2026[c.party]?.muhur ?? 0) +
@@ -382,7 +382,7 @@ export const DistrictMatrixView: React.FC<DistrictMatrixViewProps> = ({
           </strong>
           {isDarBolge2013 && (
             <span style={{ marginLeft: '8px', color: 'var(--ink-secondary)' }}>
-              (Not: 2013 dar bölge sisteminde seçmenler yalnızca kendi seçim çevresinde oy kullandı;
+              (Not: {selectedYear} dar bölge sisteminde seçmenler yalnızca kendi seçim çevresinde oy kullandı;
               Güzelyurt ve Lefke ortak 6 MV çevresiydi.)
             </span>
           )}

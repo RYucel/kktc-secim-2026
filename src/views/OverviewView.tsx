@@ -20,6 +20,7 @@ const TREND_CORE_PARTIES: { code: string; color: string; histKey: string }[] = [
   { code: 'YDP', color: '#B91C1C', histKey: 'YDP' },
   { code: 'TAM PARTİ', color: '#D97706', histKey: 'TAM PARTİ' },
   { code: 'BY', color: '#BE185D', histKey: 'BY' },
+  { code: 'ÖRP', color: '#0F766E', histKey: 'ÖRP' },
 ];
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -55,7 +56,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       const h =
         meta.nationalPartyHistory?.[c.code] ??
         byCode.get(c.code) ??
-        { '2013': null, '2018': null, '2022': null, '2026': null };
+        { '2009': null, '2013': null, '2018': null, '2022': null, '2026': null };
       return {
         code: c.code,
         color: c.color,
@@ -239,9 +240,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       {/* 13-Year Historical Trend */}
       <div className="section-block">
         <div className="section-header">
-          <h2 className="section-title">13 Yıllık Parti Oy Oranı Seyri (2013 – 2026)</h2>
+          <h2 className="section-title">17 Yıllık Parti Oy Oranı Seyri (2009 – 2026)</h2>
           <p className="section-deck">
-            Dört genel seçimin resmi ülke geneli oranları (partileri açıp kapatabilirsiniz)
+            Beş genel seçimin resmi ülke geneli oranları (partileri açıp kapatabilirsiniz)
           </p>
         </div>
         <div className="panel">
@@ -254,7 +255,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <div className="section-header">
           <h2 className="section-title">Seçim Sistemi Evrimi ve Geçersiz Pusula Etkisi</h2>
           <p className="section-deck">
-            4 seçim boyunca sandık, katılım ve geçersiz oy değişimi (aktif yıl vurgulanmıştır)
+            5 seçim boyunca sandık, katılım ve geçersiz oy değişimi (aktif yıl vurgulanmıştır)
           </p>
         </div>
         <div className="system-strip">
@@ -307,16 +308,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       {/* Top 4-Election Neighborhood Trajectories */}
       <div className="section-block">
         <div className="section-header">
-          <h2 className="section-title">237 Ortak Mahallede 4 Seçimlik Yörünge Özeti</h2>
+          <h2 className="section-title">237 Ortak Mahallede 5 Seçimlik Yörünge Özeti</h2>
           <p className="section-deck">
-            2013 → 2018 → 2022 → 2026 sıralamasına göre en yaygın seçmen geçiş hatları
+            2009 → 2013 → 2018 → 2022 → 2026 sıralamasına göre en yaygın seçmen geçiş hatları
           </p>
         </div>
         <div className="table-wrap">
           <table className="data-table">
             <thead>
               <tr>
-                <th>4 Seçim Yörüngesi (13 → 18 → 22 → 26)</th>
+                <th>5 Seçim Yörüngesi (09 → 13 → 18 → 22 → 26)</th>
                 <th className="num">Mahalle</th>
                 <th className="num">2026 Seçmen</th>
                 <th className="num">Seçmen Payı</th>

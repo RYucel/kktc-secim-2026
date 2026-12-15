@@ -129,7 +129,7 @@ export const PreferenceMapView: React.FC<PreferenceMapViewProps> = ({
   const [rowsKey, setRowsKey] = useState<string>('');
   const [loadErr, setLoadErr] = useState<string | null>(null);
 
-  const isDar2013 = selectedYear === 2013;
+  const isDar2013 = selectedYear === 2009 || selectedYear === 2013;
 
   // ---------- candidate resolution ----------
   const personal = (c: CandidateData) => (c.party === 'BAGIMSIZ' ? c.toplam : c.tercih);

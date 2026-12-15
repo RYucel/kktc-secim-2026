@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build unified multi-year (2013, 2018, 2022, 2026) JSON datasets and historical party badges."""
+"""Build unified multi-year (2009, 2013, 2018, 2022, 2026) JSON datasets and historical party badges."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ YEARS_OUT = DATA_OUT / "years"
 LOGOS_OUT = ROOT / "assets" / "logos"
 
 KARS_DIR = WORKSPACE / "Analiz_2013_2018_2022_2026" / "karsilastirma"
+V2009_DIR = WORKSPACE / "Analiz_2013_2018_2022_2026" / "veri_2009"
 PDF_DIR = WORKSPACE / "Seçim Sonuçları" / "Milletvekilliği"
 
 CSV_2013_ADAY = WORKSPACE / "Analiz_2013_2018_2022_2026" / "veri_2013" / "Full_2013_Adaylar.csv"
@@ -145,6 +146,20 @@ ALL_PARTIES_CATALOG: dict[str, dict[str, str]] = {
         "logo": "assets/logos/mdp.png",
         "histCol": "MDP",
     },
+    "ÖRP": {
+        "fullName": "Özgürlük ve Reform Partisi",
+        "color": "#0F766E",
+        "slug": "orp",
+        "logo": "assets/logos/orp.png",
+        "histCol": "ORP",
+    },
+    "HİS": {
+        "fullName": "Halk İçin Siyaset Partisi",
+        "color": "#9333EA",
+        "slug": "his",
+        "logo": "assets/logos/his.png",
+        "histCol": "HIS",
+    },
     "BAGIMSIZ": {
         "fullName": "Bağımsız Adaylar",
         "color": "#64748B",
@@ -159,7 +174,301 @@ HISTORICAL_BADGES = [
     ("tkp-yg", "TKP\nYG", "#D35400"),
     ("tkp", "TKP", "#E11D48"),
     ("mdp", "MDP", "#1E3A8A"),
+    ("orp", "ÖRP", "#0F766E"),
+    ("his", "HİS", "#9333EA"),
 ]
+
+TR_UPPER = str.maketrans({"i": "İ", "ı": "I", "ğ": "Ğ", "ü": "Ü", "ş": "Ş", "ö": "Ö", "ç": "Ç"})
+KNOWN_MUNICIPALITIES = [
+    "GAZİMAĞUSA", "GAZİMAGUSA", "YENİBOĞAZİÇİ", "AKDOĞAN", "BEYARMUDU", "GEÇİTKALE",
+    "İNÖNÜ", "PAŞAKÖY", "PİLE", "SERDARLI", "TATLISU", "VADİLİ",
+    "LEFKOŞA", "DEĞİRMENLİK", "GÖNYELİ", "ALAYKÖY", "AKINCILAR", "LÜROJİNA",
+    "GİRNE", "ALSANCAK", "LAPTA", "ÇATALKÖY", "DİKMEN", "ESENTEPE",
+    "GÜZELYURT", "İSKELE", "BÜYÜKKONUK", "DİPKARPAZ", "MEHMETÇİK", "MEHMETCİK",
+    "YENİERENKÖY", "YENİ ERENKÖY", "ERENKÖY - KARPAZ", "LEFKE",
+]
+
+
+def tr_upper(s: str) -> str:
+    return str(s).translate(TR_UPPER).upper()
+
+
+def canonical_mahalle_2009(ilce: str, raw_sc: str) -> str:
+    s = tr_upper(str(raw_sc).strip())
+    s = re.sub(r"\s*[–—-]\s*", " - ", s)
+    if " - " in s:
+        part = s.rsplit(" - ", 1)[-1].strip()
+    else:
+        part = re.sub(r"\s+", " ", s).strip()
+        for mun in sorted(KNOWN_MUNICIPALITIES, key=len, reverse=True):
+            if part.startswith(mun + " ") and part != mun:
+                rem = part[len(mun):].strip()
+                if mun == "İSKELE" and rem.startswith("MERKEZ"):
+                    break
+                part = rem
+                break
+    part = part.replace(".", " ")
+    part = re.sub(r"\s+", " ", part).strip()
+    part = re.sub(r"\s+(DEĞ|GÜZ|LAPTA|ASANCA|ALS)$", "", part).strip()
+    part = re.sub(r"\s+(MAH|MAHALLESİ|MH)$", "", part).strip()
+
+    exact_map = {
+        ("Gazimağusa", "YENİ BOĞAZİÇİ"): "YENİBOĞAZİÇİ",
+        ("Gazimağusa", "LALA MUSTAFA"): "LALA MUSTAFAPAŞA",
+        ("Gazimağusa", "LALA MUSTAFA PAŞA"): "LALA MUSTAFAPAŞA",
+        ("Gazimağusa", "PERTEV PAŞA"): "PERTEVPAŞA",
+        ("Gazimağusa", "MUTLUKAYA"): "MUTLUYAKA",
+        ("Girne", "CAĞLAYAN"): "ÇAĞLAYAN",
+        ("Girne", "ZEYTİNLİK KÖYÜ"): "ZEYTİNLİK KÖY",
+        ("Girne", "AŞ DİKMEN"): "AŞAĞI DİKMEN",
+        ("Girne", "AŞDİKMEN"): "AŞAĞI DİKMEN",
+        ("Girne", "AŞ GİRNE"): "AŞAĞI GİRNE",
+        ("Girne", "AŞGİRNE"): "AŞAĞI GİRNE",
+        ("Girne", "AŞ TAŞKENT"): "AŞAĞI TAŞKENT",
+        ("Girne", "AŞTAŞKENT"): "AŞAĞI TAŞKENT",
+        ("Girne", "Y DİKMEN"): "YUKARI DİKMEN",
+        ("Girne", "YDİKMEN"): "YUKARI DİKMEN",
+        ("Girne", "Y TAŞKENT"): "YUKARI TAŞKENT",
+        ("Girne", "YTAŞKENT"): "YUKARI TAŞKENT",
+        ("Girne", "YK GİRNE"): "YUKARI GİRNE (BİRLEŞİK)",
+        ("Girne", "Y GİRNE"): "YUKARI GİRNE (BİRLEŞİK)",
+        ("Girne", "YUKARI GİRNE"): "YUKARI GİRNE (BİRLEŞİK)",
+        ("Girne", "YUKARI GİRNE DEĞİRMENTAŞI"): "YUKARI GİRNE (BİRLEŞİK)",
+        ("Girne", "YUKARI GİRNE ESKİ TÜRK"): "YUKARI GİRNE (BİRLEŞİK)",
+        ("Girne", "YUKARI GİRNE ÇİFTLİKLER"): "YUKARI GİRNE (BİRLEŞİK)",
+        ("Güzelyurt", "AŞ BOSTANCI"): "AŞAĞI BOSTANCI",
+        ("Güzelyurt", "AŞBOSTANCI"): "AŞAĞI BOSTANCI",
+        ("Güzelyurt", "Y BOSTANCI"): "YUKARI BOSTANCI",
+        ("Güzelyurt", "YBOSTANCI"): "YUKARI BOSTANCI",
+        ("Güzelyurt", "LALA M PAŞA"): "LALA MUSTAFA PAŞA",
+        ("Güzelyurt", "LALA MPAŞA"): "LALA MUSTAFA PAŞA",
+        ("Güzelyurt", "GÜZELYURTYAYLA"): "YAYLA",
+        ("Güzelyurt", "YAYLA MAH GÜZELYURT"): "YAYLA",
+        ("Lefkoşa", "K KAYMAKLI"): "KÜÇÜK KAYMAKLI",
+        ("Lefkoşa", "MAHMUTPAŞA"): "MAHMUT PAŞA",
+        ("Lefkoşa", "MEHMETCİK"): "MEHMETÇİK",
+        ("Lefkoşa", "HAYDAR PAŞA"): "HAYDARPAŞA",
+        ("Lefkoşa", "İPLİKPAZARI"): "İPLİKPAZARI/KORKUTEFENDİ",
+        ("Lefkoşa", "İPLİKPAZARI/K EFENDİ"): "İPLİKPAZARI/KORKUTEFENDİ",
+        ("Lefkoşa", "İPLİKPAZARI/KEFENDİ"): "İPLİKPAZARI/KORKUTEFENDİ",
+        ("Lefkoşa", "İPLİKPAZARI / KORKUT EFENDİ"): "İPLİKPAZARI/KORKUTEFENDİ",
+        ("İskele", "CEVİZLİ"): "BAHÇELER (CEVİZLİ)",
+        ("İskele", "BAHÇELER MAH (CEVİZLİ)"): "BAHÇELER (CEVİZLİ)",
+        ("İskele", "TOPCUKÖY"): "TOPÇUKÖY",
+        ("İskele", "MEHMETCİK"): "MEHMETÇİK",
+        ("İskele", "SANCARPAŞA"): "SANCAR PAŞA",
+        ("İskele", "YENİERENKÖY"): "YENİ ERENKÖY",
+    }
+    return exact_map.get((ilce, part), part)
+
+
+def load_2009_datasets(mah_id_map: dict[tuple[str, str], int]) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any], dict[str, dict[str, Any]], dict[tuple[str, str], dict[str, Any]]]:
+    """Load official YSK 19 Nisan 2009 partilerin_oylari.xls & adaylarin_oylari.xls."""
+    xl_p = pd.ExcelFile(V2009_DIR / "partilerin_oylari.xls")
+    xl_a = pd.ExcelFile(V2009_DIR / "adaylarin_oylari.xls")
+
+    parties_09 = ["UBP", "CTP", "DP", "TDP", "ÖRP", "BKP", "HİS"]
+    fixed_cols = {
+        "Sandık No", "Seçim Çevresi", "Kayıtlı Seçmen Sayısı", "Oy Kullanan Seçmen Sayısı",
+        "Sandıktan Çıkan Oy Pusulası Sayısı", "122. Maddeye Göre Yakılarak İptal Edilen Oy Pusulası Sayısı",
+        "Kullanılma-dığından İptal Edilerek Saklanan Oy Pusulası Sayısı",
+        "Geçerli Oy Pusulası Sayısı", "Geçersiz Oy Pusulası Sayısı",
+        *parties_09,
+    }
+    dist_specs = [
+        ("LEFKOŞA", "Lefkoşa", 16),
+        ("GAZİMAĞUSA", "Gazimağusa", 13),
+        ("GİRNE", "Girne", 9),
+        ("GÜZELYURT", "Güzelyurt", 6),
+        ("İSKELE", "İskele", 6),
+    ]
+
+    sandik_rows: list[dict[str, Any]] = []
+    cand_chunks: list[pd.DataFrame] = []
+
+    for sh_name, ilce_resmi, mv_carpan in dist_specs:
+        df_p = xl_p.parse(sh_name)
+        df_p = df_p[pd.to_numeric(df_p["Sandık No"], errors="coerce").notna()].copy()
+        df_p["Sandık No"] = df_p["Sandık No"].astype(int)
+        bag_cols = [c for c in df_p.columns if c not in fixed_cols]
+
+        ilce_mod_map: dict[int, str] = {}
+        for _, r in df_p.iterrows():
+            sno = int(r["Sandık No"])
+            raw_sc = str(r["Seçim Çevresi"]).strip()
+            raw_up = tr_upper(raw_sc)
+            ilce_mod = "Lefke" if (ilce_resmi == "Güzelyurt" and (raw_up.startswith("LEFKE") or raw_up == "ÇAMLIKÖY")) else ilce_resmi
+            ilce_mod_map[sno] = ilce_mod
+            mah_canon = canonical_mahalle_2009(ilce_mod, raw_sc)
+            assert (ilce_mod, mah_canon) in mah_id_map, f"2009 unmatched mahalle: {(ilce_mod, raw_sc, mah_canon)}"
+
+            reg = safe_int(r["Kayıtlı Seçmen Sayısı"])
+            cast = safe_int(r["Oy Kullanan Seçmen Sayısı"])
+            inv = safe_int(r["Geçersiz Oy Pusulası Sayısı"])
+            # Note: Güzelyurt S58 (Çamlıköy) has a YSK transcription typo '24' instead of '124' (124+9=133, 740/6=123.3)
+            val_b = cast - inv
+
+            row_out: dict[str, Any] = {
+                "Ilce": ilce_mod,
+                "Ilce_2009_Resmi": ilce_resmi,
+                "Sandik_No": sno,
+                "Mahalle_Kanonik": mah_canon,
+                "MV_Carpan": mv_carpan,
+                "Kayitli_Secmen": reg,
+                "Oy_Kullanan": cast,
+                "Gecerli_Pusula": val_b,
+                "Gecersiz_Pusula": inv,
+                "Katilim_Orani": cast / reg if reg > 0 else 0.0,
+                "Gecersiz_Orani": inv / cast if cast > 0 else 0.0,
+            }
+            tot_v = 0
+            for p in parties_09:
+                v = safe_int(r[p])
+                row_out[f"{p}_Gecerli_Oy"] = v
+                row_out[f"{p}_Secmen_Esd"] = v / mv_carpan
+                tot_v += v
+            bag_v = sum(safe_int(r[c]) for c in bag_cols)
+            row_out["BAGIMSIZ_Oy"] = bag_v
+            row_out["BAGIMSIZ_Secmen_Esd"] = bag_v / mv_carpan
+            tot_v += bag_v
+            row_out["Toplam_Gecerli_Oy"] = tot_v
+            row_out["Toplam_Secmen_Esd"] = tot_v / mv_carpan
+
+            for p in parties_09:
+                row_out[f"{p}_Oran"] = row_out[f"{p}_Gecerli_Oy"] / tot_v if tot_v > 0 else 0.0
+            row_out["BAGIMSIZ_Oran"] = bag_v / tot_v if tot_v > 0 else 0.0
+
+            ranked = sorted([(p, row_out[f"{p}_Gecerli_Oy"]) for p in parties_09], key=lambda x: (-x[1], x[0]))
+            row_out["Kazanan_Parti"] = ranked[0][0]
+            row_out["Ikinci_Parti"] = ranked[1][0]
+            row_out["Birinci_Ikinci_Fark_Puan"] = (ranked[0][1] - ranked[1][1]) / tot_v * 100.0 if tot_v > 0 else 0.0
+            sandik_rows.append(row_out)
+
+        df_a = xl_a.parse(sh_name).copy()
+        df_a["sandikno"] = df_a["Sandık No"].astype(int)
+        df_a["rawParty"] = df_a["Parti"].astype(str).str.strip()
+        df_a["aday_adi"] = df_a["Aday"].astype(str).str.strip()
+
+        # Backfill any omitted independent candidate sandik rows from official partilerin_oylari.xls
+        # (Specifically Lefkoşa S58 for Yusuf Alkım=4, Mehmet Birinci=3, Kadriye Onurer=3, and Girne S24 for Delil Akbulut=0)
+        all_snos = set(df_p["Sandık No"].astype(int))
+        bag_meta = (
+            df_a[df_a["rawParty"].str.startswith("BAĞ")][["rawParty", "aday_adi"]]
+            .drop_duplicates()
+            .to_dict("records")
+        )
+        backfill_rows: list[dict[str, Any]] = []
+        for bm in bag_meta:
+            rp = bm["rawParty"]
+            ba = bm["aday_adi"]
+            present_snos = set(df_a[df_a["rawParty"] == rp]["sandikno"])
+            missing_snos = sorted(all_snos - present_snos)
+            if not missing_snos:
+                continue
+            match_cols = [
+                c for c in bag_cols
+                if c.split()[0].lower() in ba.lower() or ba.split()[-1].lower() in c.lower()
+            ]
+            assert len(match_cols) == 1, f"Could not uniquely match 2009 independent column for {ba} in {bag_cols}"
+            p_col = match_cols[0]
+            p_votes_by_sno = df_p.set_index("Sandık No")[p_col].to_dict()
+            for msno in missing_snos:
+                v_oy = safe_int(p_votes_by_sno[msno])
+                backfill_rows.append(
+                    {
+                        "Sandık No": msno,
+                        "sandikno": msno,
+                        "Parti": rp,
+                        "rawParty": rp,
+                        "Aday": ba,
+                        "aday_adi": ba,
+                        "Oy": v_oy,
+                        "Tercih": 0,
+                        "Toplam": v_oy,
+                    }
+                )
+        if backfill_rows:
+            df_a = pd.concat([df_a, pd.DataFrame(backfill_rows)], ignore_index=True)
+
+        df_a["Bolge"] = df_a["sandikno"].map(ilce_mod_map)
+        df_a["partyCode"] = df_a["rawParty"].apply(lambda s: "BAGIMSIZ" if s.startswith("BAĞ") else s)
+        df_a["candDistrict"] = ilce_resmi
+        first_order = df_a[["partyCode", "candDistrict", "aday_adi"]].drop_duplicates().copy()
+        first_order["ballotRank"] = first_order.groupby(["partyCode", "candDistrict"]).cumcount() + 1
+        df_a = df_a.merge(first_order, on=["partyCode", "candDistrict", "aday_adi"], how="left")
+        df_a["muhur"] = pd.to_numeric(df_a["Oy"], errors="coerce").fillna(0).astype(int)
+        df_a["karma"] = 0
+        is_bag_a = df_a["partyCode"] == "BAGIMSIZ"
+        df_a["tercih"] = pd.to_numeric(df_a["Tercih"], errors="coerce").fillna(0).astype(int).where(~is_bag_a, 0)
+        df_a["toplam"] = pd.to_numeric(df_a["Toplam"], errors="coerce").fillna(0).astype(int).where(~is_bag_a, df_a["muhur"])
+        cand_chunks.append(df_a[["Bolge", "sandikno", "partyCode", "rawParty", "candDistrict", "ballotRank", "aday_adi", "muhur", "karma", "tercih", "toplam"]])
+
+    df_s09 = pd.DataFrame(sandik_rows)
+    df_c09 = pd.concat(cand_chunks, ignore_index=True)
+
+    # National summary for 2009
+    tot_reg = int(df_s09["Kayitli_Secmen"].sum())
+    tot_cast = int(df_s09["Oy_Kullanan"].sum())
+    tot_inv = int(df_s09["Gecersiz_Pusula"].sum())
+    tot_valid_v = int(df_s09["Toplam_Gecerli_Oy"].sum())
+    nat_shares: dict[str, float] = {}
+    for p in parties_09:
+        nat_shares[p] = float(df_s09[f"{p}_Gecerli_Oy"].sum()) / tot_valid_v
+    nat_shares["BAGIMSIZ"] = float(df_s09["BAGIMSIZ_Oy"].sum()) / tot_valid_v
+    nat_2009 = {
+        "sandik": len(df_s09),
+        "registered": tot_reg,
+        "cast": tot_cast,
+        "turnout": tot_cast / tot_reg,
+        "validBallots": tot_cast - tot_inv,
+        "invalidBallots": tot_inv,
+        "invalidRate": tot_inv / tot_cast,
+        "totalValidVotes": tot_valid_v,
+        "shares": nat_shares,
+    }
+
+    # District summary (modern 6 districts) for 2009
+    dist_2009: dict[str, dict[str, Any]] = {}
+    for ilce in DISTRICT_ORDER:
+        sub = df_s09[df_s09["Ilce"] == ilce]
+        d_reg = int(sub["Kayitli_Secmen"].sum())
+        d_cast = int(sub["Oy_Kullanan"].sum())
+        d_inv = int(sub["Gecersiz_Pusula"].sum())
+        d_tot = int(sub["Toplam_Gecerli_Oy"].sum())
+        d_shares = {p: float(sub[f"{p}_Gecerli_Oy"].sum()) / d_tot for p in parties_09}
+        d_shares["BAGIMSIZ"] = float(sub["BAGIMSIZ_Oy"].sum()) / d_tot
+        dist_2009[ilce] = {
+            "sandik": len(sub),
+            "registered": d_reg,
+            "cast": d_cast,
+            "turnout": d_cast / d_reg if d_reg > 0 else 0.0,
+            "invalidRate": d_inv / d_cast if d_cast > 0 else 0.0,
+            "shares": d_shares,
+        }
+
+    # Neighborhood summary (237 canonical mahalles) for 2009
+    mah_2009: dict[tuple[str, str], dict[str, Any]] = {}
+    for (ilce, mname), sub in df_s09.groupby(["Ilce", "Mahalle_Kanonik"]):
+        m_reg = int(sub["Kayitli_Secmen"].sum())
+        m_cast = int(sub["Oy_Kullanan"].sum())
+        m_inv = int(sub["Gecersiz_Pusula"].sum())
+        m_tot = int(sub["Toplam_Gecerli_Oy"].sum())
+        m_shares = {p: float(sub[f"{p}_Gecerli_Oy"].sum()) / m_tot if m_tot > 0 else 0.0 for p in parties_09}
+        m_shares["BAGIMSIZ"] = float(sub["BAGIMSIZ_Oy"].sum()) / m_tot if m_tot > 0 else 0.0
+        ranked = sorted([(p, m_shares[p]) for p in parties_09], key=lambda x: (-x[1], x[0]))
+        mah_2009[(ilce, mname)] = {
+            "sandik": len(sub),
+            "registered": m_reg,
+            "cast": m_cast,
+            "turnout": m_cast / m_reg if m_reg > 0 else 0.0,
+            "invalidRate": m_inv / m_cast if m_cast > 0 else 0.0,
+            "winner": ranked[0][0],
+            "runnerUp": ranked[1][0],
+            "marginPts": round((ranked[0][1] - ranked[1][1]) * 100.0, 2),
+            "shares": m_shares,
+        }
+
+    return df_s09, df_c09, nat_2009, dist_2009, mah_2009
 
 
 def safe_num(val: Any, digits: int = 6) -> float | None:
@@ -338,16 +647,35 @@ def main() -> None:
         .to_dict()
     )
 
-    # Historical Macro shared across all years
+    # Load 2009 official YSK datasets
+    print("Loading 2009 official YSK datasets...")
+    df_s09, df_c09, nat_2009, dist_2009, mah_2009 = load_2009_datasets(mah_id_map)
+
+    # Historical Macro shared across all years (2009–2026)
     nat_row = df_iu[df_iu["Bolge"] == "ÜLKE GENELİ (Resmi YSK Ham)"].iloc[0]
     sys_nat = df_sys[df_sys["Bolge"] == "ÜLKE GENELİ"].iloc[0]
     systems_desc = {
+        "2009": {"date": "19 Nisan 2009", "system": "Dar Bölge Karma (6–16 MV)"},
         "2013": {"date": "28 Temmuz 2013", "system": "Dar Bölge Karma (5–16 MV)"},
         "2018": {"date": "7 Ocak 2018", "system": "Ulusal Tek Bölge Karma (50 MV)"},
         "2022": {"date": "23 Ocak 2022", "system": "Ulusal Tek Bölge Karma (50 MV)"},
         "2026": {"date": "6 Aralık 2026", "system": "Ulusal Tek Bölge Saf Mühür (50 MV)"},
     }
-    historical_macro = []
+    historical_macro = [
+        {
+            "year": 2009,
+            "date": systems_desc["2009"]["date"],
+            "system": systems_desc["2009"]["system"],
+            "sandik": nat_2009["sandik"],
+            "registered": nat_2009["registered"],
+            "cast": nat_2009["cast"],
+            "turnout": safe_num(nat_2009["turnout"]),
+            "validBallots": nat_2009["validBallots"],
+            "invalidBallots": nat_2009["invalidBallots"],
+            "invalidRate": safe_num(nat_2009["invalidRate"]),
+            "totalValidVotes": nat_2009["totalValidVotes"],
+        }
+    ]
     for yr in ["2013", "2018", "2022", "2026"]:
         reg = safe_int(nat_row[f"Kayitli_Secmen_{yr}"])
         cast = safe_int(nat_row[f"Oy_Kullanan_{yr}"])
@@ -368,26 +696,55 @@ def main() -> None:
             }
         )
 
+    # Recompute 5-election trajectories (2009 -> 2013 -> 2018 -> 2022 -> 2026) on 237 common neighborhoods
+    traj_rows: list[dict[str, Any]] = []
+    mah_traj_map: dict[tuple[str, str], tuple[str, bool, bool]] = {}
+    for _, r in df_mah.iterrows():
+        key = (r["Ilce"], r["Mahalle_Kanonik"])
+        m09 = mah_2009.get(key)
+        w09 = m09["winner"] if m09 else None
+        w13 = str(r["Kazanan_2013"]) if pd.notna(r["Kazanan_2013"]) else None
+        w18 = str(r["Kazanan_2018"]) if pd.notna(r["Kazanan_2018"]) else None
+        w22 = str(r["Kazanan_2022"]) if pd.notna(r["Kazanan_2022"]) else None
+        w26 = str(r["Kazanan_2026"]) if pd.notna(r["Kazanan_2026"]) else None
+        if w09 and w13 and w18 and w22 and w26:
+            traj_str = f"{w09}→{w13}→{w18}→{w22}→{w26}"
+            is_strong = len({w09, w13, w18, w22, w26}) == 1
+            flipped_09_26 = w09 != w26
+            traj_rows.append(
+                {
+                    "trajectory": traj_str,
+                    "Ilce": r["Ilce"],
+                    "reg26": safe_int(r["Kayitli_Secmen_2026"]),
+                    "isStronghold": is_strong,
+                }
+            )
+        else:
+            traj_str = f"—→{w13 or '—'}→{w18 or '—'}→{w22 or '—'}→{w26 or '—'}"
+            is_strong = False
+            flipped_09_26 = False
+        mah_traj_map[key] = (traj_str, is_strong, flipped_09_26)
+
+    df_traj = pd.DataFrame(traj_rows)
+    tot_traj_mah = len(df_traj)
+    tot_traj_reg = int(df_traj["reg26"].sum())
     trajectories_out = []
-    for _, r in df_yor.head(15).iterrows():
+    for traj_str, grp in df_traj.groupby("trajectory"):
+        by_d = {d: int((grp["Ilce"] == d).sum()) for d in DISTRICT_ORDER}
+        reg_sum = int(grp["reg26"].sum())
         trajectories_out.append(
             {
-                "trajectory": str(r["Yorunge_13_18_22_26"]),
-                "mahalleCount": int(r["Mahalle_Sayisi"]),
-                "mahalleShare": safe_num(r["Mahalle_Payi_Oran"]),
-                "registered2026": int(r["Kayitli_Secmen_2026"]),
-                "voterShare": safe_num(r["Secmen_Payi_Oran"]),
-                "isStronghold": bool(r["Dort_Secim_Kalesi_Mi"]),
-                "byDistrict": {
-                    "Lefkoşa": int(r["Lefkosa"]),
-                    "Gazimağusa": int(r["Gazimagusa"]),
-                    "Girne": int(r["Girne"]),
-                    "Güzelyurt": int(r["Guzelyurt"]),
-                    "İskele": int(r["Iskele"]),
-                    "Lefke": int(r["Lefke"]),
-                },
+                "trajectory": str(traj_str),
+                "mahalleCount": int(len(grp)),
+                "mahalleShare": safe_num(len(grp) / tot_traj_mah),
+                "registered2026": reg_sum,
+                "voterShare": safe_num(reg_sum / tot_traj_reg),
+                "isStronghold": bool(grp["isStronghold"].iloc[0]),
+                "byDistrict": by_d,
             }
         )
+    trajectories_out.sort(key=lambda x: (-x["mahalleCount"], -x["registered2026"]))
+    trajectories_out = trajectories_out[:15]
 
     # Pre-load raw candidate DataFrames once
     print("Loading candidate tables (2013, 2018, 2022, 2026)...")
@@ -413,8 +770,11 @@ def main() -> None:
         df = df.merge(first_order, on=["partyCode", "candDistrict", "aday_adi"], how="left")
         df["muhur"] = df["Oy"].astype(int)
         df["karma"] = 0
-        df["tercih"] = df["Tercih"].astype(int)
-        df["toplam"] = df["Toplam"].astype(int)
+        # Note: in 2013 YSK's adaylarin_oylari.xls had 16 independent cells where Oy was duplicated into Tercih/Toplam;
+        # Oy (muhur) was verified 0-diff across all 670 sandiks against partilerin_oylari2013.xls (7,110 total).
+        is_bag_13 = df["partyCode"] == "BAGIMSIZ"
+        df["tercih"] = df["Tercih"].astype(int).where(~is_bag_13, 0)
+        df["toplam"] = df["Toplam"].astype(int).where(~is_bag_13, df["muhur"])
         return df[["Bolge", "sandikno", "partyCode", "rawParty", "candDistrict", "ballotRank", "aday_adi", "muhur", "karma", "tercih", "toplam"]]
 
     def prep_cands_2018() -> pd.DataFrame:
@@ -464,8 +824,24 @@ def main() -> None:
 
     YEAR_CONFIGS = [
         {
-            "year": 2013,
+            "year": 2009,
             "prevYear": None,
+            "title": "19 Nisan 2009 KKTC Milletvekilliği Erken Genel Seçimi",
+            "date": "19 Nisan 2009",
+            "system": "Dar Bölge Karma (6–16 MV)",
+            "hasKarma": False,
+            "df_s": df_s09,
+            "cand_fn": lambda: df_c09.copy(),
+            "partyOrder": ["UBP", "CTP", "DP", "TDP", "ÖRP", "BKP", "HİS", "BAGIMSIZ"],
+            "csvVoteCols": {"UBP": "UBP_Gecerli_Oy", "CTP": "CTP_Gecerli_Oy", "DP": "DP_Gecerli_Oy", "TDP": "TDP_Gecerli_Oy", "ÖRP": "ÖRP_Gecerli_Oy", "BKP": "BKP_Gecerli_Oy", "HİS": "HİS_Gecerli_Oy", "BAGIMSIZ": "BAGIMSIZ_Oy"},
+            "csvMuhurCols": {"UBP": "UBP_Secmen_Esd", "CTP": "CTP_Secmen_Esd", "DP": "DP_Secmen_Esd", "TDP": "TDP_Secmen_Esd", "ÖRP": "ÖRP_Secmen_Esd", "BKP": "BKP_Secmen_Esd", "HİS": "HİS_Secmen_Esd", "BAGIMSIZ": "BAGIMSIZ_Secmen_Esd"},
+            "totalVotesCol": "Toplam_Gecerli_Oy",
+            "quotas": {"Lefkoşa": 16, "Gazimağusa": 13, "Girne": 9, "Güzelyurt": 6, "İskele": 6, "Lefke": 0},
+            "expectedSeats": {"UBP": 26, "CTP": 15, "DP": 5, "TDP": 2, "ÖRP": 2},
+        },
+        {
+            "year": 2013,
+            "prevYear": 2009,
             "title": "28 Temmuz 2013 KKTC Milletvekilliği Erken Genel Seçimi",
             "date": "28 Temmuz 2013",
             "system": "Dar Bölge Karma (5–16 MV)",
@@ -535,7 +911,9 @@ def main() -> None:
         if pcode == "BAGIMSIZ":
             continue
         hcol = pcat["histCol"]
-        hdict: dict[str, float | None] = {}
+        hdict: dict[str, float | None] = {
+            "2009": safe_num(nat_2009["shares"].get(pcode))
+        }
         for hy in ["2013", "2018", "2022", "2026"]:
             cname = f"{hcol}_Oran_{hy}"
             hdict[hy] = safe_num(nat_row[cname]) if cname in nat_row.index else None
@@ -577,10 +955,16 @@ def main() -> None:
 
         if yr == 2026:
             dist_dhondt = official_2026
-        elif yr == 2013:
+        elif yr in (2009, 2013):
+            resmi_col = "Ilce_2009_Resmi" if yr == 2009 else "Ilce_2013_Resmi"
             passed = [
                 p for p in p_order
-                if p != "BAGIMSIZ" and float(nat_row[f"{ALL_PARTIES_CATALOG[p]['histCol']}_Oran_2013"]) >= 0.05
+                if p != "BAGIMSIZ"
+                and (
+                    nat_2009["shares"].get(p, 0.0) >= 0.05
+                    if yr == 2009
+                    else float(nat_row[f"{ALL_PARTIES_CATALOG[p]['histCol']}_Oran_2013"]) >= 0.05
+                )
             ]
             for ilce in DISTRICT_ORDER:
                 quota = cfg["quotas"][ilce]
@@ -589,10 +973,10 @@ def main() -> None:
                         "seatsTotal": 0,
                         "seatsByParty": {},
                         "dhondt": [],
-                        "seatNote": "2013 seçiminde Lefke sandıkları idari olarak Güzelyurt seçim çevresi (6 MV) içindeydi; grafikteki oy oranları Lefke’nin 29 sandığının fiili sonuçlarıdır.",
+                        "seatNote": f"{yr} seçiminde Lefke sandıkları idari olarak Güzelyurt seçim çevresi (6 MV) içindeydi; grafikteki oy oranları Lefke’nin 29 sandığının fiili sonuçlarıdır.",
                     }
                     continue
-                sub = df_s[df_s["Ilce_2013_Resmi"] == ilce]
+                sub = df_s[df_s[resmi_col] == ilce]
                 vp = {p: float(sub[cfg["csvVoteCols"][p]].sum()) for p in passed}
                 counts, rows = compute_dhondt(vp, quota)
                 for p, c in counts.items():
@@ -601,7 +985,7 @@ def main() -> None:
                     "seatsTotal": quota,
                     "seatsByParty": counts,
                     "dhondt": rows,
-                    "seatNote": "2013 seçiminde Güzelyurt ve Lefke ortak 6 milletvekili çıkardı." if ilce == "Güzelyurt" else None,
+                    "seatNote": f"{yr} seçiminde Güzelyurt ve Lefke ortak 6 milletvekili çıkardı." if ilce == "Güzelyurt" else None,
                 }
         else:
             # 2018 & 2022: Art. 136 district-quota d'Hondt from candidate-level (muhur + karma) per (candDistrict, party)
@@ -628,15 +1012,19 @@ def main() -> None:
         print(f"  Verified 50 seats ({yr}): {cfg['expectedSeats']}")
 
         # Precompute party votes per mahalle for candidate rate calculation
-        party_mahalle_muhur: dict[tuple[str, int], int] = {}
+        # Sum float values per mahalle BEFORE rounding so 2009/2013 voter-equivalents accumulate zero rounding drift
+        party_mahalle_muhur_float: dict[tuple[str, int], float] = {}
         for _, r in df_s.iterrows():
             mid = int(r["mahalleId"])
             for p in p_order:
                 if p == "BAGIMSIZ":
                     continue
                 mcol = cfg["csvMuhurCols"].get(p)
-                if mcol and mcol in df_s.columns:
-                    party_mahalle_muhur[(p, mid)] = party_mahalle_muhur.get((p, mid), 0) + safe_int(r[mcol])
+                if mcol and mcol in df_s.columns and pd.notna(r[mcol]):
+                    party_mahalle_muhur_float[(p, mid)] = party_mahalle_muhur_float.get((p, mid), 0.0) + float(r[mcol])
+        party_mahalle_muhur: dict[tuple[str, int], int] = {
+            k: safe_int(v) for k, v in party_mahalle_muhur_float.items()
+        }
 
         # Build Candidates
         cand_grp = (
@@ -723,8 +1111,8 @@ def main() -> None:
             tercih_rate = round(tercih / muhur, 6) if (not is_bag and muhur > 0) else 0.0
 
             dist_map = {d: cand_by_dist.get(cid, {}).get(d, 0) for d in DISTRICT_ORDER}
-            if yr == 2013 and dist == "Güzelyurt":
-                # In 2013 Güzelyurt+Lefke was one constituency
+            if yr in (2009, 2013) and dist == "Güzelyurt":
+                # In 2009 and 2013 Güzelyurt+Lefke was one constituency
                 home_votes = dist_map.get("Güzelyurt", 0) + dist_map.get("Lefke", 0)
             else:
                 home_votes = dist_map.get(dist, 0)
@@ -761,6 +1149,11 @@ def main() -> None:
                     }
                 )
 
+            assert muhur + karma + tercih == toplam, (
+                f"{yr} {name}: muhur({muhur})+karma({karma})+tercih({tercih}) != toplam({toplam})"
+            )
+            assert (not is_bag) or tercih == 0, f"{yr} independent {name} has non-zero tercih {tercih}"
+
             ballot_rank = int(r.ballotRank)
             pref_rank = int(r.prefRank)
             toplam_rank = int(r.toplamRank)
@@ -789,6 +1182,13 @@ def main() -> None:
             )
 
         assert elected_count == 50, f"{yr}: expected 50 elected MPs, got {elected_count}"
+        # Strict check: sum of independent candidate votes must match official BAGIMSIZ total in df_s
+        if "BAGIMSIZ" in cfg["csvVoteCols"]:
+            bag_cand_total = sum(c["toplam"] for c in candidates_out if c["party"] == "BAGIMSIZ")
+            bag_off_total = safe_int(df_s[cfg["csvVoteCols"]["BAGIMSIZ"]].sum())
+            assert bag_cand_total == bag_off_total, (
+                f"{yr} BAGIMSIZ mismatch: candidates={bag_cand_total} != official={bag_off_total}"
+            )
         # Sort elected_by_dist by toplam desc
         cand_toplam_map = {c["id"]: c["toplam"] for c in candidates_out}
         for d in DISTRICT_ORDER:
@@ -803,9 +1203,11 @@ def main() -> None:
             mcol = cfg["csvMuhurCols"].get(p)
             votes_yr = safe_int(df_s[vcol].sum()) if vcol in df_s.columns else 0
             muhur_yr = safe_int(df_s[mcol].sum()) if (mcol and mcol in df_s.columns) else 0
-            share_yr = float(nat_row[f"{hcol}_Oran_{yr_str}"])
+            share_yr = float(nat_2009["shares"].get(p, 0.0)) if yr == 2009 else float(nat_row[f"{hcol}_Oran_{yr_str}"])
 
-            hist: dict[str, float | None] = {}
+            hist: dict[str, float | None] = {
+                "2009": safe_num(nat_2009["shares"].get(p))
+            }
             for hy in ["2013", "2018", "2022", "2026"]:
                 cname = f"{hcol}_Oran_{hy}"
                 hist[hy] = safe_num(nat_row[cname]) if cname in nat_row.index else None
@@ -839,6 +1241,7 @@ def main() -> None:
         for ilce in DISTRICT_ORDER:
             row_iu = df_iu[df_iu["Bolge"] == ilce].iloc[0]
             row_sys = df_sys[df_sys["Bolge"] == ilce].iloc[0]
+            d09 = dist_2009[ilce]
             sub_s = df_s[df_s["Ilce"] == ilce]
             off = dist_dhondt[ilce]
 
@@ -849,8 +1252,13 @@ def main() -> None:
                 mcol = cfg["csvMuhurCols"].get(p)
                 votes = safe_int(sub_s[vcol].sum()) if vcol in sub_s.columns else 0
                 muhur = safe_int(sub_s[mcol].sum()) if (mcol and mcol in sub_s.columns) else 0
-                share_d = float(row_iu[f"{hcol}_Oran_{yr_str}"])
-                prev_s = safe_num(row_iu[f"{hcol}_Oran_{prev_str}"]) if (prev_str and f"{hcol}_Oran_{prev_str}" in row_iu.index) else None
+                share_d = float(d09["shares"].get(p, 0.0)) if yr == 2009 else float(row_iu[f"{hcol}_Oran_{yr_str}"])
+                if prev_str == "2009":
+                    prev_s = safe_num(d09["shares"].get(p))
+                elif prev_str and f"{hcol}_Oran_{prev_str}" in row_iu.index:
+                    prev_s = safe_num(row_iu[f"{hcol}_Oran_{prev_str}"])
+                else:
+                    prev_s = None
                 parties_d[p] = {
                     "votes": votes,
                     "muhur": muhur,
@@ -859,7 +1267,19 @@ def main() -> None:
                     "delta13_26": None,
                 }
 
-            dist_hist: dict[str, Any] = {}
+            dist_hist: dict[str, Any] = {
+                "2009": {
+                    "turnout": safe_num(d09["turnout"]),
+                    "invalidRate": safe_num(d09["invalidRate"]),
+                    "registered": d09["registered"],
+                    "cast": d09["cast"],
+                    "sandik": d09["sandik"],
+                    "shares": {
+                        pcode: safe_num(d09["shares"].get(pcode))
+                        for pcode in ALL_PARTIES_CATALOG
+                    },
+                }
+            }
             for hy in ["2013", "2018", "2022", "2026"]:
                 p_shares: dict[str, float | None] = {}
                 for pcode, pcat in ALL_PARTIES_CATALOG.items():
@@ -893,8 +1313,8 @@ def main() -> None:
                 "cast": int(sub_s["Oy_Kullanan"].sum()),
                 "validBallots": int(sub_s["Gecerli_Pusula"].sum()),
                 "invalidBallots": int(sub_s["Gecersiz_Pusula"].sum()),
-                "turnout": safe_num(row_sys[f"Katilim_{yr_str}"]),
-                "invalidRate": safe_num(row_sys[f"Gecersiz_Oran_{yr_str}"]),
+                "turnout": safe_num(d09["turnout"]) if yr == 2009 else safe_num(row_sys[f"Katilim_{yr_str}"]),
+                "invalidRate": safe_num(d09["invalidRate"]) if yr == 2009 else safe_num(row_sys[f"Gecersiz_Oran_{yr_str}"]),
                 "winner2026": winner_d,
                 "runnerUp2026": runner_d,
                 "marginPts2026": round((w_share - r_share) * 100, 2),
@@ -962,13 +1382,17 @@ def main() -> None:
                 }
             )
 
-        # Build Neighborhoods (237 in 2013, 238 in 2018/2022/2026)
+        # Build Neighborhoods (237 in 2009/2013, 238 in 2018/2022/2026)
         neighborhoods_out = []
         for idx, r in df_mah.iterrows():
-            if pd.isna(r[f"Kayitli_Secmen_{yr_str}"]):
-                continue
             ilce = r["Ilce"]
             mname = r["Mahalle_Kanonik"]
+            m09 = mah_2009.get((ilce, mname))
+            if yr == 2009:
+                if m09 is None:
+                    continue
+            elif pd.isna(r[f"Kayitli_Secmen_{yr_str}"]):
+                continue
             bel_name = mah_to_region_name[(ilce, mname)]
             rid = region_id_map[(ilce, bel_name)]
 
@@ -976,7 +1400,9 @@ def main() -> None:
             deltas_prev: dict[str, float | None] = {}
             for p in p_order:
                 hcol = ALL_PARTIES_CATALOG[p]["histCol"]
-                if p == "BAGIMSIZ":
+                if yr == 2009:
+                    s_val = safe_num(m09["shares"].get(p, 0.0)) or 0.0
+                elif p == "BAGIMSIZ":
                     tot_esd = float(r[f"Toplam_Esd_{yr_str}"]) if pd.notna(r[f"Toplam_Esd_{yr_str}"]) else 0.0
                     bag_oy = float(r[f"BAGIMSIZ_Oy_{yr_str}"]) if pd.notna(r[f"BAGIMSIZ_Oy_{yr_str}"]) else 0.0
                     divisor = float(df_s[df_s["mahalleId"] == idx]["MV_Carpan"].iloc[0]) if yr == 2013 else 50.0
@@ -986,7 +1412,12 @@ def main() -> None:
                     s_val = safe_num(r[cname]) if cname in r.index and pd.notna(r[cname]) else 0.0
                 shares_yr[p] = s_val or 0.0
 
-                if prev_str:
+                if prev_str == "2009":
+                    if m09 is not None and p in m09["shares"]:
+                        deltas_prev[p] = round(((s_val or 0.0) - float(m09["shares"][p])) * 100, 2)
+                    else:
+                        deltas_prev[p] = None
+                elif prev_str:
                     c_prev = f"{hcol}_Oran_{prev_str}"
                     if c_prev in r.index and pd.notna(r[c_prev]):
                         deltas_prev[p] = round(((s_val or 0.0) - float(r[c_prev])) * 100, 2)
@@ -999,7 +1430,24 @@ def main() -> None:
             runner_m = ranked[1][0]
             margin_m = round((ranked[0][1] - ranked[1][1]) * 100, 2)
 
-            hist_m: dict[str, Any] = {}
+            hist_m: dict[str, Any] = {
+                "2009": (
+                    {
+                        "sandik": m09["sandik"],
+                        "registered": m09["registered"],
+                        "cast": m09["cast"],
+                        "turnout": safe_num(m09["turnout"]),
+                        "invalidRate": safe_num(m09["invalidRate"]),
+                        "winner": m09["winner"],
+                        "shares": {
+                            code_h: safe_num(m09["shares"][code_h])
+                            for code_h in m09["shares"]
+                        },
+                    }
+                    if m09 is not None
+                    else None
+                )
+            }
             for hy in ["2013", "2018", "2022", "2026"]:
                 if pd.isna(r[f"Kayitli_Secmen_{hy}"]):
                     hist_m[hy] = None
@@ -1019,9 +1467,12 @@ def main() -> None:
                     "shares": yr_shares,
                 }
 
+            cur_winner = m09["winner"] if yr == 2009 else str(r[f"Kazanan_{yr_str}"])
             flipped_prev = False
-            if prev_str and pd.notna(r.get(f"Kazanan_{prev_str}")):
-                flipped_prev = str(r[f"Kazanan_{yr_str}"]) != str(r[f"Kazanan_{prev_str}"])
+            if prev_str == "2009" and m09 is not None:
+                flipped_prev = cur_winner != m09["winner"]
+            elif prev_str and pd.notna(r.get(f"Kazanan_{prev_str}")):
+                flipped_prev = cur_winner != str(r[f"Kazanan_{prev_str}"])
 
             party_muhur_m = {
                 p: party_mahalle_muhur.get((p, int(idx)), 0)
@@ -1029,6 +1480,7 @@ def main() -> None:
                 if p != "BAGIMSIZ"
             }
 
+            traj_str, is_strong, flipped_09_26 = mah_traj_map[(ilce, mname)]
             neighborhoods_out.append(
                 {
                     "id": int(idx),
@@ -1037,18 +1489,18 @@ def main() -> None:
                     "regionName": bel_name,
                     "name": mname,
                     "matchStatus": str(r["Eslesme_Durumu"]),
-                    "sandik2026": safe_int(r[f"Sandik_Sayisi_{yr_str}"]),
-                    "registered2026": safe_int(r[f"Kayitli_Secmen_{yr_str}"]),
-                    "cast2026": safe_int(r[f"Oy_Kullanan_{yr_str}"]),
-                    "turnout2026": safe_num(r[f"Katilim_Orani_{yr_str}"]),
-                    "invalidRate2026": safe_num(r[f"Gecersiz_Orani_{yr_str}"]),
-                    "winner2026": str(r[f"Kazanan_{yr_str}"]),
+                    "sandik2026": m09["sandik"] if yr == 2009 else safe_int(r[f"Sandik_Sayisi_{yr_str}"]),
+                    "registered2026": m09["registered"] if yr == 2009 else safe_int(r[f"Kayitli_Secmen_{yr_str}"]),
+                    "cast2026": m09["cast"] if yr == 2009 else safe_int(r[f"Oy_Kullanan_{yr_str}"]),
+                    "turnout2026": safe_num(m09["turnout"]) if yr == 2009 else safe_num(r[f"Katilim_Orani_{yr_str}"]),
+                    "invalidRate2026": safe_num(m09["invalidRate"]) if yr == 2009 else safe_num(r[f"Gecersiz_Orani_{yr_str}"]),
+                    "winner2026": cur_winner,
                     "runnerUp2026": runner_m,
                     "marginPts2026": margin_m,
-                    "trajectory": str(r["Yorunge_13_18_22_26"]),
-                    "isStronghold": bool(r["Dort_Secim_Kalesi_Mi"]),
+                    "trajectory": traj_str,
+                    "isStronghold": is_strong,
                     "flipped22_26": flipped_prev,
-                    "flipped13_26": bool(r["El_Degistirdi_13_26"]),
+                    "flipped13_26": flipped_09_26,
                     "shares2026": shares_yr,
                     "partyMuhur": party_muhur_m,
                     "deltas22_26": deltas_prev,
@@ -1114,7 +1566,7 @@ def main() -> None:
                 "totalValidVotes": macro_row["totalValidVotes"],
                 "githubRepo": "RYucel/kktc-secim-2026",
                 "githubBranch": "main",
-                "sourceLabel": "YSK Resmi Kesin Seçim Sonuçları (2013–2026)",
+                "sourceLabel": "YSK Resmi Kesin Seçim Sonuçları (2009–2026)",
             },
             "parties": parties_out,
             "nationalPartyHistory": national_party_history,

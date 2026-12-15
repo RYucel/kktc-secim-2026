@@ -25,7 +25,10 @@ let activeSource: DataSourceMode = 'github';
 function shouldPreferLocal(): boolean {
   if (typeof window === 'undefined') return false;
   const params = new URLSearchParams(window.location.search);
-  return params.get('source') === 'local';
+  if (params.get('source') === 'github') return false;
+  if (params.get('source') === 'local') return true;
+  const host = window.location.hostname;
+  return import.meta.env.DEV || host === 'localhost' || host === '127.0.0.1';
 }
 
 export function getActiveSource(): DataSourceMode {

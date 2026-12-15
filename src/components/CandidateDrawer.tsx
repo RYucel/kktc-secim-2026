@@ -189,7 +189,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
             <div className="drawer-stat">
               <div className="drawer-stat-label">İlçe Dışı Payı</div>
               <div className="drawer-stat-value">
-                {selectedYear === 2013 ? 'Dar Bölge' : fmtPct(1 - candidate.homeDistrictShare, 1)}
+                {selectedYear === 2009 || selectedYear === 2013 ? 'Dar Bölge' : fmtPct(1 - candidate.homeDistrictShare, 1)}
               </div>
             </div>
           </div>
@@ -209,7 +209,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
               <div className="drawer-stat-label">
                 {hasKarma
                   ? 'Mühür + Karma'
-                  : selectedYear === 2013
+                  : selectedYear === 2009 || selectedYear === 2013
                     ? 'Mühür + Karma Oyu'
                     : 'Parti Mühürü'}
               </div>
@@ -221,7 +221,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
             </div>
             <div className="drawer-stat">
               <div className="drawer-stat-label">
-                {selectedYear === 2013 ? 'Tercih / Mühür+Karma' : 'Tercih / Mühür'}
+                {selectedYear === 2009 || selectedYear === 2013 ? 'Tercih / Mühür+Karma' : 'Tercih / Mühür'}
               </div>
               <div className="drawer-stat-value">{fmtPct(candidate.tercihRate, 1)}</div>
             </div>
@@ -341,7 +341,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
                   : 'İlk 15 yerleşim yeri ve '}
                 {isIndependent
                   ? 'oy kullanan seçmen içindeki payı'
-                  : selectedYear === 2013
+                  : selectedYear === 2009 || selectedYear === 2013
                     ? `${candidate.party} seçmen eşdeğeri (oy ÷ ilçe MV) içindeki tercih oranı`
                     : `${candidate.party} mühürleri içindeki tercih oranı`}
               </p>
@@ -370,7 +370,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
                   <th className="num">
                     {isIndependent
                       ? 'Oy Kullanan'
-                      : selectedYear === 2013
+                      : selectedYear === 2009 || selectedYear === 2013
                         ? `${candidate.party} Seçmen Eşd.`
                         : `${candidate.party} Mühür`}
                   </th>

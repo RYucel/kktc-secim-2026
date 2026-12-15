@@ -1,5 +1,6 @@
-export type ElectionYear = 2013 | 2018 | 2022 | 2026;
-export const ELECTION_YEARS: ElectionYear[] = [2026, 2022, 2018, 2013];
+export type ElectionYear = 2009 | 2013 | 2018 | 2022 | 2026;
+export type ElectionYearStr = '2009' | '2013' | '2018' | '2022' | '2026';
+export const ELECTION_YEARS: ElectionYear[] = [2026, 2022, 2018, 2013, 2009];
 
 export type PartyCode =
   | 'CTP'
@@ -14,6 +15,8 @@ export type PartyCode =
   | 'TKP-YG'
   | 'TKP'
   | 'MDP'
+  | 'ÖRP'
+  | 'HİS'
   | 'BAGIMSIZ';
 
 export type DistrictName =
@@ -35,7 +38,7 @@ export interface PartyMeta {
   share2026: number;
   seats2026: number;
   passedThreshold: boolean;
-  history: Record<'2013' | '2018' | '2022' | '2026', number | null>;
+  history: Record<ElectionYearStr, number | null>;
   share2013VoterEq: number | null;
   delta22_26: number | null;
   delta13_26: number | null;
@@ -97,7 +100,7 @@ export interface DistrictData {
   runnerUp2026: PartyCode;
   marginPts2026: number;
   parties2026: Record<string, DistrictPartyStats>;
-  history: Record<'2013' | '2018' | '2022' | '2026', DistrictHistoryPoint>;
+  history: Record<ElectionYearStr, DistrictHistoryPoint>;
   electedMPs: string[];
 }
 
@@ -137,7 +140,7 @@ export interface ElectionMeta {
     sourceLabel: string;
   };
   parties: PartyMeta[];
-  nationalPartyHistory?: Record<string, Record<'2013' | '2018' | '2022' | '2026', number | null>>;
+  nationalPartyHistory?: Record<string, Record<ElectionYearStr, number | null>>;
   historicalMacro: HistoricalMacro[];
   districts: DistrictData[];
   trajectories: TrajectorySummary[];
@@ -201,7 +204,7 @@ export interface NeighborhoodData {
   shares2026: Record<string, number>;
   partyMuhur?: Record<string, number>;
   deltas22_26: Record<string, number | null>;
-  history: Record<'2013' | '2018' | '2022' | '2026', NeighborhoodHistoryYear | null>;
+  history: Record<ElectionYearStr, NeighborhoodHistoryYear | null>;
 }
 
 export interface BallotBoxData {

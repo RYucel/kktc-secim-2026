@@ -42,7 +42,7 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
   const [sortField, setSortField] = useState<CandSortField>('tercih');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
-  const isDarBolge2013 = selectedYear === 2013;
+  const isDarBolge2013 = selectedYear === 2009 || selectedYear === 2013;
 
   // Dynamic editorial highlights
   const highlights = useMemo(() => {
@@ -170,7 +170,7 @@ export const CandidatesView: React.FC<CandidatesViewProps> = ({
                   <strong>{highlights.topRate.name}</strong> ({highlights.topRate.party},{' '}
                   {highlights.topRate.district}){' '}
                   <strong>{fmtPct(highlights.topRate.tercihRate, 1)}</strong> tercih/oy oranına
-                  ulaştı (2013 dar bölge sisteminde seçmen yalnızca kendi ilçesine oy verdi).
+                  ulaştı ({selectedYear} dar bölge sisteminde seçmen yalnızca kendi ilçesine oy verdi).
                 </p>
               </div>
             )

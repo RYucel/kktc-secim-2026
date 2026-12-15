@@ -515,7 +515,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
               {(
                 [
                   ['all', 'Tümü'],
-                  ['stronghold', `4 Seçim Kaleleri (${trajCounts.stronghold})`],
+                  ['stronghold', `5 Seçim Kaleleri (${trajCounts.stronghold})`],
                   ...(election.prevYear
                     ? ([
                         [
@@ -572,7 +572,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
                 <SortTh field="ubp" label="UBP" num />
                 <th>Dağılım</th>
                 <SortTh field="margin" label="Fark" num />
-                {granularity === 'neighborhoods' && <th>2013–2026 Yörünge</th>}
+                {granularity === 'neighborhoods' && <th>2009–2026 Yörünge</th>}
               </tr>
             </thead>
             <tbody>
