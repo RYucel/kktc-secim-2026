@@ -1,0 +1,21 @@
+{
+  "name": "KKTC Seçim Sonuçları Analiz Panosu (2009–2026)",
+  "short_name": "KKTC Seçim",
+  "description": "2009–2026 KKTC Milletvekilliği Seçimleri interaktif veri analiz panosu: 50 vekil, 6 ilçe, 19 bölge, 238 mahalle ve 3.770 sandık.",
+  "start_url": "/kktc-secim-2026/",
+  "display": "standalone",
+  "background_color": "#fafaf7",
+  "theme_color": "#1a1a18",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

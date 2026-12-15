@@ -29,9 +29,23 @@ import { OverviewView } from './views/OverviewView';
 import { PreferenceMapView } from './views/PreferenceMapView';
 import { RegionsView } from './views/RegionsView';
 
+const TAB_TITLES: Record<TabKey, string> = {
+  overview: 'Genel Bakış',
+  districts: 'İlçeler & Meclis',
+  regions: 'Bölge, Mahalle & Sandık',
+  candidates: 'Aday Analizi',
+  prefmap: 'Tercih Haritası',
+  matrix: 'Vekil İlçe Matrisi',
+  compare: 'Karşılaştırma Stüdyosu',
+};
+
 export const App: React.FC = () => {
   const [selectedYear, setSelectedYear] = useState<ElectionYear>(2026);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
+
+  useEffect(() => {
+    document.title = `${selectedYear} ${TAB_TITLES[activeTab]} — KKTC Seçim Analiz Panosu (2009–2026)`;
+  }, [selectedYear, activeTab]);
   const [meta, setMeta] = useState<ElectionMeta | null>(null);
   const [regions, setRegions] = useState<RegionData[] | null>(null);
   const [neighborhoods, setNeighborhoods] = useState<NeighborhoodData[] | null>(null);

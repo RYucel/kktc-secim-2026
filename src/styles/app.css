@@ -14,7 +14,19 @@
 /* Masthead */
 .masthead {
   background: var(--bg-surface);
+  border-top: 4px solid var(--ink-primary);
   border-bottom: 1px solid var(--border-hairline);
+  position: relative;
+}
+
+.masthead::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(320px, 38vw);
+  height: 3px;
+  background: var(--vox-yellow);
 }
 
 .masthead-top {

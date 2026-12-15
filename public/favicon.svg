@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#1A1A18" />
+  <rect x="14" y="9" width="36" height="4.5" rx="2.25" fill="#FFF200" />
+  <!-- Parliament Hemicycle Arc (2026 seat palette: CTP, UBP, TDP, YDP, DP) -->
+  <!-- Outer ring -->
+  <circle cx="15" cy="46" r="4.1" fill="#2E8B57" />
+  <circle cx="19" cy="34" r="4.1" fill="#2E8B57" />
+  <circle cx="28" cy="25" r="4.1" fill="#2E8B57" />
+  <circle cx="38" cy="25" r="4.1" fill="#E67E22" />
+  <circle cx="46" cy="34" r="4.1" fill="#E67E22" />
+  <circle cx="49" cy="46" r="4.1" fill="#0891B2" />
+  <!-- Inner ring -->
+  <circle cx="23.5" cy="46" r="3.7" fill="#2E8B57" />
+  <circle cx="27.5" cy="36.5" r="3.7" fill="#2563EB" />
+  <circle cx="36.5" cy="36.5" r="3.7" fill="#E67E22" />
+  <circle cx="40.5" cy="46" r="3.7" fill="#B91C1C" />
+  <!-- Center podium dot -->
+  <rect x="28" y="48.5" width="8" height="3.2" rx="1.6" fill="#FAFAF7" opacity="0.85" />
+</svg>
