@@ -414,6 +414,10 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
   };
 
   const hoveredStats = hoveredKey ? statsByKey.get(hoveredKey) ?? null : null;
+  const hoveredFallbackVillage =
+    !hoveredStats && layer === 'villages' && hoveredKey
+      ? mapData.villages.find((v) => v.id === hoveredKey) ?? null
+      : null;
 
   const renderMapBody = (expandedView: boolean) => (
     <>
@@ -793,6 +797,18 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
                 ))}
             </div>
           </div>
+        ) : hoveredFallbackVillage ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', width: '100%' }}>
+            <div>
+              <strong>{hoveredFallbackVillage.label}</strong>{' '}
+              <span style={{ color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
+                ({hoveredFallbackVillage.district} · {regionById.get(hoveredFallbackVillage.regionId)?.name ?? hoveredFallbackVillage.regionId})
+              </span>
+            </div>
+            <span style={{ color: 'var(--ink-muted)', fontSize: '0.83rem' }}>
+              Bu seçimde ({year}) ayrı sandık kaydı bulunmuyor
+            </span>
+          </div>
         ) : (
           <span style={{ color: 'var(--ink-muted)', fontSize: '0.84rem' }}>
             {layer === 'villages'
@@ -832,7 +848,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
                   Kuzey Kıbrıs İnteraktif Seçim Haritası ({year})
                 </h2>
                 <p style={{ fontSize: '0.85rem', color: 'var(--ink-secondary)' }}>
-                  6 ilçe, 19 belediye bölgesi ve 251 köy/mahalle poligonu · Köy veya bölgeye
+                  6 ilçe, 19 belediye bölgesi ve {mapData.villages.length} köy/mahalle poligonu · Köy veya bölgeye
                   tıklayarak sandık detaylarını açabilirsiniz
                 </p>
               </div>

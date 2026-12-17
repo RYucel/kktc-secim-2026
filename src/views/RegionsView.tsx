@@ -39,6 +39,17 @@ type SortField = 'name' | 'registered' | 'turnout' | 'invalid' | 'ctp' | 'ubp' |
 
 const DISTRICTS = ['Tümü', 'Lefkoşa', 'Gazimağusa', 'Girne', 'İskele', 'Güzelyurt', 'Lefke'];
 
+function isPendulumTrajectory(trajectory: string): boolean {
+  const parts = trajectory
+    .split(/\s*→\s*/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && s !== '—');
+  if (parts.length < 3) return false;
+  const first = parts[0];
+  const last = parts[parts.length - 1];
+  return first === last && parts.some((p) => p !== first);
+}
+
 export const RegionsView: React.FC<RegionsViewProps> = ({
   selectedYear,
   election,
@@ -144,12 +155,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
       if (winnerFilter !== 'Tümü' && m.winner2026 !== winnerFilter) return false;
       if (trajFilter === 'stronghold' && !m.isStronghold) return false;
       if (trajFilter === 'flipped22' && !m.flipped22_26) return false;
-      if (trajFilter === 'pendulum') {
-        const parts = m.trajectory.split(' → ');
-        if (parts.length !== 4) return false;
-        const isPend = parts[0] === 'CTP' && parts[3] === 'CTP' && (parts[1] !== 'CTP' || parts[2] !== 'CTP');
-        if (!isPend) return false;
-      }
+      if (trajFilter === 'pendulum' && !isPendulumTrajectory(m.trajectory)) return false;
       if (q && !normalizeTr(`${m.name} ${m.regionName} ${m.district}`).includes(q)) return false;
       return true;
     });
@@ -223,13 +229,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
     for (const m of neighborhoods) {
       if (m.isStronghold) stronghold++;
       if (m.flipped22_26) flipped++;
-      const parts = m.trajectory.split(' → ');
-      if (
-        parts.length === 4 &&
-        parts[0] === 'CTP' &&
-        parts[3] === 'CTP' &&
-        (parts[1] !== 'CTP' || parts[2] !== 'CTP')
-      ) {
+      if (isPendulumTrajectory(m.trajectory)) {
         pendulum++;
       }
     }
@@ -258,7 +258,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
     } else if (granularity === 'neighborhoods') {
       downloadCsv(
         `kktc_${selectedYear}_mahalleler.csv`,
-        ['İlçe', 'Bölge', 'Mahalle/Köy', 'Sandık', 'Seçmen', 'Oy Kullanan', 'Katılım %', 'Geçersiz %', '1. Parti', 'Yörünge (13-18-22-26)', ...partyHeaders],
+        ['İlçe', 'Bölge', 'Mahalle/Köy', 'Sandık', 'Seçmen', 'Oy Kullanan', 'Katılım %', 'Geçersiz %', '1. Parti', 'Yörünge (03-05-09-13-18-22-26)', ...partyHeaders],
         filteredNeighborhoods.map((m) => [
           m.district,
           m.regionName,
@@ -339,7 +339,7 @@ export const RegionsView: React.FC<RegionsViewProps> = ({
             <div>
               <h2 className="panel-title">İnteraktif Köy, Mahalle &amp; Bölge Haritası</h2>
               <p className="panel-subtitle">
-                Resmi DLS idari sınırları üzerinde 251 köy/mahalle veya 19 belediye bölgesi · Detay
+                Resmi DLS idari sınırları üzerinde {mapData.villages.length} köy/mahalle veya 19 belediye bölgesi · Detay
                 çekmecesi için herhangi bir poligona tıklayın
               </p>
             </div>

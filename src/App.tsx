@@ -138,6 +138,11 @@ export const App: React.FC = () => {
   }, [candidates]);
 
   const handleSelectPartyForCandidates = (code: string) => {
+    if (!candidates || candidates.length === 0) {
+      setActiveTab('districts');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     setCandPartyFilter(code);
     setActiveTab('candidates');
     window.scrollTo({ top: 0, behavior: 'smooth' });

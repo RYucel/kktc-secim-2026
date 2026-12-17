@@ -58,7 +58,7 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
   );
 
   const districtTrendSeries = useMemo<TrendSeriesItem[]>(() => {
-    const core = ['CTP', 'UBP', 'DP', 'TDP', 'HP', 'YDP', 'TAM PARTİ', 'BY'];
+    const core = ['CTP', 'UBP', 'DP', 'TDP', 'HP', 'YDP', 'TAM PARTİ', 'BY', 'ÖRP', 'BDH'];
     const present = new Set([...parties.map((p) => p.code), ...core]);
     return [...present]
       .filter((code) => code !== 'BAGIMSIZ' && (partiesMap[code] || ALL_PARTY_DEFAULTS[code]))
@@ -141,7 +141,7 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
             <div>
               <h2 className="panel-title">Kuzey Kıbrıs Seçim Haritası ({election.year})</h2>
               <p className="panel-subtitle">
-                6 ilçe, 19 belediye bölgesi ve 251 köy/mahalle poligonu · Yakınlaştırıp tıklayarak inceleyin
+                6 ilçe, 19 belediye bölgesi ve {mapData ? mapData.villages.length : 248} köy/mahalle poligonu · Yakınlaştırıp tıklayarak inceleyin
               </p>
             </div>
           </div>

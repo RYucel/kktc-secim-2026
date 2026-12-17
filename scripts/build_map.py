@@ -183,7 +183,7 @@ def main() -> None:
     # Southern Cyprus / non-TRNC VIL_CCDs to exclude explicitly even if a Wikidata alias overlaps
     SOUTH_EXCLUDE_VILS = {
         "1011", "1012", "1013", "1021", "1022", "1023", "1024",
-        "1100", "1101", "1102", "1103", "1104", "1105", "1106", "1107", "1108", "1109", "1120",
+        "1100", "1101", "1102", "1103", "1104", "1105", "1106", "1107", "1108", "1109", "1120", "1121", "1122",
         "1323", "1327", "1328", "1329", "1330", "1360", "1361", "1362", "1368",
         "1400", "1402", "1403", "1404", "1405", "1406", "1407", "1408", "1409", "1410", "1411",
         "1412", "1414", "1415", "1416", "1417", "1420", "1421", "1422", "1423", "1424", "1425",
@@ -212,7 +212,6 @@ def main() -> None:
         "100029": ("Lefkoşa", "lefkosa", "YENİŞEHİR · KÖŞKLÜÇİFTLİK", ["YENİŞEHİR", "KÖŞKLÜÇİFTLİK", "KUMSAL", "MARMARA", "TAŞKINKÖY"]),
         "100012": ("Lefkoşa", "lefkosa", "AYYILDIZ (KALEİÇİ DOĞU)", ["AYYILDIZ"]),
         "100010": ("Lefkoşa", "lefkosa", "TAHTAKALE / ÇAĞLAYAN", ["ÇAĞLAYAN"]),
-        "100013": ("Lefkoşa", "lefkosa", "BÜYÜK KAYMAKLI (KUZEY)", ["KÜÇÜK KAYMAKLI"]),
 
         # Değirmenlik (1139) -> 6 quarters mapped to Değirmenlik neighborhoods
         "113901": ("Lefkoşa", "degirmenlik-akincilar", "DEĞİRMENLİK · SARAY", ["SARAY"]),
@@ -259,7 +258,7 @@ def main() -> None:
         "300004": ("Gazimağusa", "gazimagusa", "KARAKOL / ÇANAKKALE", ["KARAKOL", "ÇANAKKALE"]),
         "300005": ("Gazimağusa", "gazimagusa", "PİYALE PAŞA (KAPALI MARAŞ)", ["PİYALE PAŞA"]),
         "300006": ("Gazimağusa", "gazimagusa", "DUMLUPINAR / SAKARYA", ["DUMLUPINAR", "SAKARYA"]),
-        "300007": ("Gazimağusa", "gazimagusa", "TUZLA / MUTLUYAKA", ["TUZLA", "MUTLUYAKA"]),
+        "300007": ("Gazimağusa", "gazimagusa", "TUZLA (SALAMİS)", ["TUZLA"]),
         "300008": ("Gazimağusa", "gazimagusa", "NAMIK KEMAL", ["NAMIK KEMAL"]),
         "300009": ("Gazimağusa", "gazimagusa", "ANADOLU / BAYKAL", ["ANADOLU", "BAYKAL"]),
         "300010": ("Gazimağusa", "gazimagusa", "HARİKA", ["HARİKA"]),
@@ -283,8 +282,6 @@ def main() -> None:
         "1010": ("Lefkoşa", "lefkosa", "AYDEMET", ["AYDEMET"]),
         "1014": ("Lefkoşa", "lefkosa", "ORTAKÖY · GÖÇMENKÖY", ["ORTAKÖY", "GÖÇMENKÖY"]),
         "1015": ("Lefkoşa", "lefkosa", "KIZILAY", ["KIZILAY"]),
-        "1121": ("Lefkoşa", "degirmenlik-akincilar", "GAZİKÖY (BATI)", ["GAZİKÖY"]),
-        "1122": ("Lefkoşa", "degirmenlik-akincilar", "GAZİKÖY", ["GAZİKÖY"]),
         "1123": ("Lefkoşa", "degirmenlik-akincilar", "KIRKLAR / MARGO", ["DİLEKKAYA", "MERİÇ"]),
         "1125": ("Lefkoşa", "degirmenlik-akincilar", "KIRKLAR (ERCAN)", ["DİLEKKAYA", "MERİÇ"]),
         "1136": ("Lefkoşa", "degirmenlik-akincilar", "GÖKHAN", ["CİHANGİR"]),
@@ -306,7 +303,7 @@ def main() -> None:
 
         # Girne
         "2101": ("Girne", "dikmen", "AŞAĞI DİKMEN · YENİ", ["AŞAĞI DİKMEN", "YENİ"]),
-        "2122": ("Girne", "lapta-alsancak-camlibel", "KILIÇASLAN", ["AKÇİÇEK"]),
+        "2122": ("Girne", "lapta-alsancak-camlibel", "KILIÇASLAN", ["ÇAMLIBEL"]),
         "2123": ("Girne", "lapta-alsancak-camlibel", "ÖZHAN", ["ÇAMLIBEL"]),
         "2125": ("Girne", "lapta-alsancak-camlibel", "KARPAŞA", ["ÇAMLIBEL"]),
         "2129": ("Girne", "lapta-alsancak-camlibel", "KORUÇAM", ["TEPEBAŞI"]),

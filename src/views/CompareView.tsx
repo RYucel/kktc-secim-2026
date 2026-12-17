@@ -278,6 +278,9 @@ export const CompareView: React.FC<CompareViewProps> = ({
           <button
             type="button"
             aria-pressed={mode === 'candidates'}
+            disabled={candidates.length === 0}
+            title={candidates.length === 0 ? `${selectedYear} seçiminde aday bazlı tercih verisi bulunmuyor` : undefined}
+            style={candidates.length === 0 ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
             onClick={() => setMode('candidates')}
           >
             Aday vs Aday
@@ -300,6 +303,16 @@ export const CompareView: React.FC<CompareViewProps> = ({
       </div>
 
       {/* MODE 1: CANDIDATE VS CANDIDATE */}
+      {mode === 'candidates' && candidates.length === 0 && (
+        <div className="panel" style={{ padding: '24px', maxWidth: '720px' }}>
+          <h2 className="panel-title">{selectedYear} Seçimi — Aday Bazlı Kıyaslama Bulunmuyor</h2>
+          <p style={{ marginTop: '8px', color: 'var(--ink-secondary)' }}>
+            Aday tercih verisi 2009–2026 seçimleri için mevcuttur. Bu yıl için{' '}
+            <strong>Bölge / Mahalle Kıyaslama</strong> veya <strong>Dağılım Keşfi</strong> modlarını
+            kullanabilirsiniz.
+          </p>
+        </div>
+      )}
       {mode === 'candidates' && candA && candB && (
         <div>
           <div className="grid-2 section-block">

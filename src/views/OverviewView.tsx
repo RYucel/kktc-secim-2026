@@ -78,7 +78,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="kpi-delta">
             {fmtInt(election.totalSandik)} sandık
             {macroPrev
-              ? ` · ${election.prevYear}’e göre +${fmtInt(election.registeredVoters - macroPrev.registered)}`
+              ? (() => {
+                  const diff = election.registeredVoters - macroPrev.registered;
+                  return ` · ${election.prevYear}’e göre ${diff >= 0 ? '+' : '−'}${fmtInt(Math.abs(diff))}`;
+                })()
               : ` · ${election.system}`}
           </div>
         </div>
