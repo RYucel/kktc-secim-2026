@@ -77,9 +77,15 @@ export const CompareView: React.FC<CompareViewProps> = ({
   onChangeCandB,
   onOpenNeighborhood,
 }) => {
-  const [mode, setMode] = useState<StudioMode>('candidates');
+  const [mode, setMode] = useState<StudioMode>(candidates.length > 0 ? 'candidates' : 'places');
   const [candSearchA, setCandSearchA] = useState('');
   const [candSearchB, setCandSearchB] = useState('');
+
+  useEffect(() => {
+    if (candidates.length === 0 && mode === 'candidates') {
+      setMode('places');
+    }
+  }, [candidates.length, mode]);
 
   // Place comparison state
   const [placeLevel, setPlaceLevel] = useState<'region' | 'neighborhood'>('region');

@@ -16,7 +16,7 @@ interface HistoricalTrendChartProps {
   title?: string;
 }
 
-const YEARS: ElectionYearStr[] = ['2009', '2013', '2018', '2022', '2026'];
+const YEARS: ElectionYearStr[] = ['2003', '2005', '2009', '2013', '2018', '2022', '2026'];
 
 export const HistoricalTrendChart: React.FC<HistoricalTrendChartProps> = ({
   series,
@@ -126,7 +126,7 @@ export const HistoricalTrendChart: React.FC<HistoricalTrendChartProps> = ({
           viewBox={`0 0 ${W} ${H}`}
           style={{ width: '100%', height: 'auto', display: 'block', overflow: 'visible' }}
           role="img"
-          aria-label="2009-2026 beş seçim oy oranı trend grafiği"
+          aria-label="2003-2026 yedi seçim oy oranı trend grafiği"
           onMouseLeave={() => setHoverYear(null)}
         >
           {/* Horizontal gridlines */}

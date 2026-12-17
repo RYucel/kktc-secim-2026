@@ -44,7 +44,7 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
 
   useEffect(() => {
-    document.title = `${selectedYear} ${TAB_TITLES[activeTab]} — KKTC Seçim Analiz Panosu (2009–2026)`;
+    document.title = `${selectedYear} ${TAB_TITLES[activeTab]} — KKTC Seçim Analiz Panosu (2003–2026)`;
   }, [selectedYear, activeTab]);
   const [meta, setMeta] = useState<ElectionMeta | null>(null);
   const [regions, setRegions] = useState<RegionData[] | null>(null);
@@ -237,44 +237,112 @@ export const App: React.FC = () => {
                   }}
                 />
               )}
-              {activeTab === 'candidates' && (
-                <CandidatesView
-                  selectedYear={selectedYear}
-                  hasKarma={meta.election.hasKarma}
-                  candidates={candidates}
-                  parties={meta.parties}
-                  partiesMap={partiesMap}
-                  partyFilter={candPartyFilter}
-                  onPartyFilterChange={setCandPartyFilter}
-                  onOpenCandidate={setSelectedCandidate}
-                />
-              )}
-              {activeTab === 'prefmap' && (
-                <PreferenceMapView
-                  selectedYear={selectedYear}
-                  meta={meta}
-                  candidates={candidates}
-                  neighborhoods={neighborhoods}
-                  mapData={mapData}
-                  partiesMap={partiesMap}
-                  candId={prefMapCandId}
-                  onChangeCand={setPrefMapCandId}
-                  onOpenCandidate={setSelectedCandidate}
-                  onOpenNeighborhood={(mah) => {
-                    setSelectedRegion(null);
-                    setSelectedNeighborhood(mah);
-                  }}
-                />
-              )}
-              {activeTab === 'matrix' && (
-                <DistrictMatrixView
-                  selectedYear={selectedYear}
-                  meta={meta}
-                  candidates={candidates}
-                  partiesMap={partiesMap}
-                  onOpenCandidate={setSelectedCandidate}
-                />
-              )}
+              {activeTab === 'candidates' &&
+                (candidates.length > 0 ? (
+                  <CandidatesView
+                    selectedYear={selectedYear}
+                    hasKarma={meta.election.hasKarma}
+                    candidates={candidates}
+                    parties={meta.parties}
+                    partiesMap={partiesMap}
+                    partyFilter={candPartyFilter}
+                    onPartyFilterChange={setCandPartyFilter}
+                    onOpenCandidate={setSelectedCandidate}
+                  />
+                ) : (
+                  <div className="panel" style={{ padding: '28px 24px', maxWidth: '760px', margin: '12px auto' }}>
+                    <h2 className="panel-title">{selectedYear} Seçimi — Aday Tercih Verisi Bulunmuyor</h2>
+                    <p style={{ marginTop: '10px', color: 'var(--ink-secondary)', lineHeight: 1.65 }}>
+                      {meta.election.date} seçimi için resmî sandık, mahalle, belediye bölgesi, ilçe ve parti
+                      sonuçları eksiksiz yüklüdür; ancak aday bazlı tercih oyu dökümü YSK arşivinde yalnızca{' '}
+                      <strong>2009–2026</strong> seçimleri için mevcuttur. Seçilen 50 milletvekilinin listesini{' '}
+                      <strong>İlçeler &amp; Meclis</strong> sekmesinde görebilir veya aşağıdaki yıllardan birine
+                      geçebilirsiniz:
+                    </p>
+                    <div className="chip-row" style={{ marginTop: '16px' }}>
+                      {([2026, 2022, 2018, 2013, 2009] as ElectionYear[]).map((yr) => (
+                        <button
+                          key={yr}
+                          type="button"
+                          className="chip-btn"
+                          onClick={() => setSelectedYear(yr)}
+                        >
+                          {yr} Seçimine Geç
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              {activeTab === 'prefmap' &&
+                (candidates.length > 0 ? (
+                  <PreferenceMapView
+                    selectedYear={selectedYear}
+                    meta={meta}
+                    candidates={candidates}
+                    neighborhoods={neighborhoods}
+                    mapData={mapData}
+                    partiesMap={partiesMap}
+                    candId={prefMapCandId}
+                    onChangeCand={setPrefMapCandId}
+                    onOpenCandidate={setSelectedCandidate}
+                    onOpenNeighborhood={(mah) => {
+                      setSelectedRegion(null);
+                      setSelectedNeighborhood(mah);
+                    }}
+                  />
+                ) : (
+                  <div className="panel" style={{ padding: '28px 24px', maxWidth: '760px', margin: '12px auto' }}>
+                    <h2 className="panel-title">{selectedYear} Seçimi — Aday Tercih Haritası Bulunmuyor</h2>
+                    <p style={{ marginTop: '10px', color: 'var(--ink-secondary)', lineHeight: 1.65 }}>
+                      {meta.election.date} seçimi için köy/mahalle bazlı parti haritalarını{' '}
+                      <strong>İlçeler &amp; Meclis</strong> ve <strong>Bölge, Mahalle &amp; Sandık</strong>{' '}
+                      sekmelerinde inceleyebilirsiniz. Aday tercih haritası <strong>2009–2026</strong> seçimleri için
+                      mevcuttur.
+                    </p>
+                    <div className="chip-row" style={{ marginTop: '16px' }}>
+                      {([2026, 2022, 2018, 2013, 2009] as ElectionYear[]).map((yr) => (
+                        <button
+                          key={yr}
+                          type="button"
+                          className="chip-btn"
+                          onClick={() => setSelectedYear(yr)}
+                        >
+                          {yr} Seçimine Geç
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              {activeTab === 'matrix' &&
+                (candidates.length > 0 ? (
+                  <DistrictMatrixView
+                    selectedYear={selectedYear}
+                    meta={meta}
+                    candidates={candidates}
+                    partiesMap={partiesMap}
+                    onOpenCandidate={setSelectedCandidate}
+                  />
+                ) : (
+                  <div className="panel" style={{ padding: '28px 24px', maxWidth: '760px', margin: '12px auto' }}>
+                    <h2 className="panel-title">{selectedYear} Seçimi — Vekil İlçe Matrisi Bulunmuyor</h2>
+                    <p style={{ marginTop: '10px', color: 'var(--ink-secondary)', lineHeight: 1.65 }}>
+                      {meta.election.date} seçimi için aday bazlı tercih oyu dökümü bulunmadığından Vekil İlçe Matrisi
+                      yalnızca <strong>2009–2026</strong> seçimleri için hesaplanmaktadır.
+                    </p>
+                    <div className="chip-row" style={{ marginTop: '16px' }}>
+                      {([2026, 2022, 2018, 2013, 2009] as ElectionYear[]).map((yr) => (
+                        <button
+                          key={yr}
+                          type="button"
+                          className="chip-btn"
+                          onClick={() => setSelectedYear(yr)}
+                        >
+                          {yr} Seçimine Geç
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               {activeTab === 'compare' && (
                 <CompareView
                   selectedYear={selectedYear}
@@ -302,7 +370,7 @@ export const App: React.FC = () => {
         <div className="container footer-inner">
           <div>
             <strong>KKTC Seçim Analiz Panosu</strong> · Kaynak: Yüksek Seçim Kurulu (YSK) Resmi
-            Kesin Sonuçları (2009, 2013, 2018, 2022, 2026)
+            Kesin Sonuçları (2003, 2005, 2009, 2013, 2018, 2022, 2026)
           </div>
           <div>
             Açık Veri Deposu:{' '}

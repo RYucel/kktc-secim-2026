@@ -261,7 +261,7 @@ export const CyprusElectionMap: React.FC<CyprusElectionMapProps> = ({
         if (linked.length === 1) {
           return linked[0].deltas22_26[pcode] ?? null;
         }
-        const prevKey = String(prevYear) as '2009' | '2013' | '2018' | '2022' | '2026';
+        const prevKey = String(prevYear) as '2003' | '2005' | '2009' | '2013' | '2018' | '2022' | '2026';
         let prevValid = 0;
         let prevPartyWeighted = 0;
         for (const m of linked) {

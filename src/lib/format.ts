@@ -62,6 +62,12 @@ export const ALL_PARTY_DEFAULTS: Record<
   MDP: { fullName: 'Milliyetçi Demokrasi Partisi', color: '#1E3A8A', slug: 'mdp', logo: 'assets/logos/mdp.png' },
   ÖRP: { fullName: 'Özgürlük ve Reform Partisi', color: '#0F766E', slug: 'orp', logo: 'assets/logos/orp.png' },
   HİS: { fullName: 'Halk İçin Siyaset Partisi', color: '#9333EA', slug: 'his', logo: 'assets/logos/his.png' },
+  BDH: { fullName: 'Barış ve Demokrasi Hareketi', color: '#0369A1', slug: 'bdh', logo: 'assets/logos/bdh.png' },
+  MBP: { fullName: 'Milliyetçi Barış Partisi', color: '#991B1B', slug: 'mbp', logo: 'assets/logos/mbp.png' },
+  ÇABP: { fullName: 'Çözüm ve Avrupa Birliği Partisi', color: '#4F46E5', slug: 'cabp', logo: 'assets/logos/cabp.png' },
+  KAP: { fullName: 'Kıbrıs Adalet Partisi', color: '#475569', slug: 'kap', logo: 'assets/logos/kap.png' },
+  YP: { fullName: 'Yeni Parti', color: '#0D9488', slug: 'yp', logo: 'assets/logos/yp.png' },
+  MAP: { fullName: 'Milliyetçi Adalet Partisi', color: '#7F1D1D', slug: 'map', logo: 'assets/logos/map.png' },
   BAGIMSIZ: { fullName: 'Bağımsız Adaylar', color: '#64748B', slug: 'bagimsiz', logo: 'assets/logos/bagimsiz.png' },
 };
 

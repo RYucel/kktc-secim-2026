@@ -66,6 +66,8 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
         code,
         color: partiesMap[code]?.color ?? ALL_PARTY_DEFAULTS[code].color,
         values: {
+          '2003': activeDistrict.history['2003']?.shares[code] ?? null,
+          '2005': activeDistrict.history['2005']?.shares[code] ?? null,
           '2009': activeDistrict.history['2009']?.shares[code] ?? null,
           '2013': activeDistrict.history['2013']?.shares[code] ?? null,
           '2018': activeDistrict.history['2018']?.shares[code] ?? null,
@@ -302,16 +304,17 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
           <div className="panel-header">
             <div>
               <h2 className="panel-title">
-                {activeDistrict.name} — {election.year} Seçilen {electedCandList.length} Milletvekili
+                {activeDistrict.name} — {election.year} Seçilen{' '}
+                {electedCandList.length || activeDistrict.electedMPNames?.length || 0} Milletvekili
               </h2>
-              <p className="panel-subtitle">Aday dosyası ve sandık dağılımı için tıklayın</p>
+              <p className="panel-subtitle">
+                {electedCandList.length > 0
+                  ? 'Aday dosyası ve sandık dağılımı için tıklayın'
+                  : 'Resmî YSK Gazete ilanına göre seçilen milletvekilleri'}
+              </p>
             </div>
           </div>
-          {electedCandList.length === 0 ? (
-            <p style={{ color: 'var(--ink-secondary)', fontSize: '0.88rem' }}>
-              {activeDistrict.seatNote ?? 'Bu ilçe için ayrı seçilen milletvekili listesi bulunmuyor.'}
-            </p>
-          ) : (
+          {electedCandList.length > 0 ? (
             <div className="mp-grid">
               {electedCandList.map((cand) => (
                 <button
@@ -340,6 +343,34 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
                 </button>
               ))}
             </div>
+          ) : activeDistrict.electedMPNames && activeDistrict.electedMPNames.length > 0 ? (
+            <div className="mp-grid">
+              {activeDistrict.electedMPNames.map((mp, idx) => (
+                <div key={`${mp.party}-${mp.name}-${idx}`} className="mp-item" style={{ cursor: 'default' }}>
+                  <PartyBadge partyCode={mp.party} partiesMap={partiesMap} size="sm" hideCode />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div
+                      style={{
+                        fontWeight: 800,
+                        fontSize: '0.87rem',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {mp.name}
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
+                      {mp.party} · Seçilen MV
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p style={{ color: 'var(--ink-secondary)', fontSize: '0.88rem' }}>
+              {activeDistrict.seatNote ?? 'Bu ilçe için ayrı seçilen milletvekili listesi bulunmuyor.'}
+            </p>
           )}
         </div>
 
@@ -390,9 +421,9 @@ export const DistrictsView: React.FC<DistrictsViewProps> = ({
       {/* District 4-Election Trend */}
       <div className="section-block">
         <div className="section-header">
-          <h2 className="section-title">{activeDistrict.name} İlçesi 5 Seçim Trendi (2009 – 2026)</h2>
+          <h2 className="section-title">{activeDistrict.name} İlçesi 7 Seçim Trendi (2003 – 2026)</h2>
           <p className="section-deck">
-            2009 ve 2013 Lefke ayrımı dahil modern ilçe sınırlarıyla karşılaştırmalı oy oranı
+            2003–2013 Lefke ayrımı dahil modern ilçe sınırlarıyla karşılaştırmalı oy oranı
           </p>
         </div>
         <div className="panel">

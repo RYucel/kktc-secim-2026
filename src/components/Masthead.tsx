@@ -65,13 +65,14 @@ export const Masthead: React.FC<MastheadProps> = ({
               {(el?.date ?? `${selectedYear}`).toLocaleUpperCase('tr-TR')}
             </span>
             <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--ink-secondary)' }}>
-              {el?.system ?? 'KKTC Milletvekilliği Seçimi'} · 2009–2026 Arşivi
+              {el?.system ?? 'KKTC Milletvekilliği Seçimi'} · 2003–2026 Arşivi
             </span>
           </div>
           <h1 className="masthead-title">KKTC Seçim Sonuçları Analiz Panosu</h1>
           <p className="masthead-deck">
             {el ? fmtInt(el.totalSandik) : '—'} sandık, {neighborhoodCount || '—'} mahalle/köy, 19
-            belediye bölgesi ve {candidateCount || '—'} milletvekili adayı için resmi YSK
+            belediye bölgesi
+            {candidateCount > 0 ? ` ve ${candidateCount} milletvekili adayı` : ''} için resmî YSK
             verilerinden derlenen interaktif seçim inceleme aracı.
           </p>
 
@@ -139,7 +140,7 @@ export const Masthead: React.FC<MastheadProps> = ({
           {popoverOpen && (
             <div className="source-popover" role="dialog" aria-label="Veri Kaynağı Bilgisi">
               <p>
-                2009, 2013, 2018, 2022 ve 2026 seçim JSON veri setleri ile parti logoları{' '}
+                2003, 2005, 2009, 2013, 2018, 2022 ve 2026 seçim JSON veri setleri ile parti logoları{' '}
                 <strong>{GITHUB_REPO}</strong> ({GITHUB_BRANCH}) deposundan dinamik olarak
                 çekilir.
               </p>

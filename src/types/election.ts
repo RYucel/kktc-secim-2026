@@ -1,6 +1,6 @@
-export type ElectionYear = 2009 | 2013 | 2018 | 2022 | 2026;
-export type ElectionYearStr = '2009' | '2013' | '2018' | '2022' | '2026';
-export const ELECTION_YEARS: ElectionYear[] = [2026, 2022, 2018, 2013, 2009];
+export type ElectionYear = 2003 | 2005 | 2009 | 2013 | 2018 | 2022 | 2026;
+export type ElectionYearStr = '2003' | '2005' | '2009' | '2013' | '2018' | '2022' | '2026';
+export const ELECTION_YEARS: ElectionYear[] = [2026, 2022, 2018, 2013, 2009, 2005, 2003];
 
 export type PartyCode =
   | 'CTP'
@@ -17,6 +17,12 @@ export type PartyCode =
   | 'MDP'
   | 'ÖRP'
   | 'HİS'
+  | 'BDH'
+  | 'MBP'
+  | 'ÇABP'
+  | 'KAP'
+  | 'YP'
+  | 'MAP'
   | 'BAGIMSIZ';
 
 export type DistrictName =
@@ -102,6 +108,7 @@ export interface DistrictData {
   parties2026: Record<string, DistrictPartyStats>;
   history: Record<ElectionYearStr, DistrictHistoryPoint>;
   electedMPs: string[];
+  electedMPNames?: Array<{ party: string; name: string }>;
 }
 
 export interface TrajectorySummary {
@@ -123,6 +130,7 @@ export interface ElectionMeta {
     date: string;
     system: string;
     hasKarma: boolean;
+    hasCandidateData?: boolean;
     thresholdPct: number;
     thresholdVotes: number;
     totalSeats: number;

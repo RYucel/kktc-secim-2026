@@ -21,7 +21,7 @@ interface RegionDetailDrawerProps {
   onClose: () => void;
 }
 
-const YEARS: ElectionYearStr[] = ['2009', '2013', '2018', '2022', '2026'];
+const YEARS: ElectionYearStr[] = ['2003', '2005', '2009', '2013', '2018', '2022', '2026'];
 
 export const RegionDetailDrawer: React.FC<RegionDetailDrawerProps> = ({
   selectedYear,
@@ -115,7 +115,7 @@ export const RegionDetailDrawer: React.FC<RegionDetailDrawerProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
               <PartyBadge partyCode={winner} partiesMap={partiesMap} size="md" />
               {neighborhood?.isStronghold && (
-                <span className="elected-tag">5 Seçim Kalesi</span>
+                <span className="elected-tag">7 Seçim Kalesi</span>
               )}
               {neighborhood && (
                 <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
@@ -207,7 +207,7 @@ export const RegionDetailDrawer: React.FC<RegionDetailDrawerProps> = ({
           <div className="panel" style={{ marginBottom: '16px' }}>
             <div className="panel-header" style={{ marginBottom: '10px' }}>
               <div>
-                <h3 className="panel-title">5 Seçimlik Tarihsel Seyir (2009–2026)</h3>
+                <h3 className="panel-title">7 Seçimlik Tarihsel Seyir (2003–2026)</h3>
                 <p className="panel-subtitle">Her seçimde kazanan parti, katılım ve geçersiz oy oranı</p>
               </div>
             </div>

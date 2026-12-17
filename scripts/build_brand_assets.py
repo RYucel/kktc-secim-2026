@@ -134,7 +134,7 @@ def draw_og_image(out_path: Path) -> None:
     left_x = 60 * scale
 
     # Kicker pill
-    kicker_txt = "6 ARALIK 2026  ·  5 SEÇİM ARŞİVİ (2009–2026)"
+    kicker_txt = "6 ARALIK 2026  ·  7 SEÇİM ARŞİVİ (2003–2026)"
     kb = d.textbbox((0, 0), kicker_txt, font=f_kicker)
     kw, kh = kb[2] - kb[0], kb[3] - kb[1]
     d.rounded_rectangle(
@@ -166,8 +166,8 @@ def draw_og_image(out_path: Path) -> None:
 
     # 4 Editorial KPI mini-cards on left
     kpis = [
-        ("5 Seçim", "2009–2026"),
-        ("3.770", "Sandık"),
+        ("7 Seçim", "2003–2026"),
+        ("4.899", "Sandık"),
         ("238", "Mahalle / Köy"),
         ("1.813", "Aday Kaydı"),
     ]
